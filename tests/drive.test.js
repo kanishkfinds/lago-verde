@@ -1,7 +1,9 @@
+import { motionBlur } from '../src/effects.js'
+import { tireTrails } from '../src/tires.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import { Drive, Chase, angle } from '../src/drive.js'
+import { Drive, Chase, angle, TOP_SPEED } from '../src/drive.js'
 import { frame, length, size, segments, road } from '../src/road.js'
 import { World, land } from '../src/terrain.js'
 import { controls } from '../src/ui.js'
@@ -207,4 +209,82 @@ test('pointer capture, 360° orbit, automatic return, key release, pause and res
   assert.equal(elements.speed.textContent, '90')
   assert.equal(elements.distance.textContent, '24.37')
   assert.equal(elements.lap.textContent, '02')
+})
+
+test('scenery blur increases continuously to a 75% mix at maximum speed', () => {
+  assert.equal(motionBlur(0), 0)
+  for (let i = 1; i <= 237; i++) assert(motionBlur(i / 3.6) > motionBlur((i - 1) / 3.6))
+  const car = new Drive()
+  car.speed = TOP_SPEED - 0.0001
+  drive(car, 0.05, 'KeyW')
+  assert.equal(car.speed, TOP_SPEED)
+  assert.equal(motionBlur(car.speed), 0.75)
+  assert.equal(motionBlur(100), 0.75)
+})
+
+test('powered slides break rear grip in either direction, add drag and respond to countersteer', () => {
+  for (const [steer, counter, sign] of [
+    ['KeyD', 'KeyA', 1],
+    ['ArrowLeft', 'ArrowRight', -1],
+  ]) {
+    const car = new Drive(),
+      straight = new Drive()
+    car.lateral = straight.lateral = 0
+    car.speed = straight.speed = 25
+    drive(car, 0.35, 'KeyW', steer, 'Space')
+    drive(straight, 0.35, 'KeyW')
+    assert(car.drift > 0.9 && sign * car.slip > 0.17 && car.tireLoad > 0.85)
+    assert(car.speed < straight.speed && Math.abs(car.rearSpin) < Math.abs(car.spin) * 0.1)
+    drive(car, 0.1, 'KeyW', steer)
+    assert(car.drift > 0.8 && sign * car.slip > 0.24)
+    const coasting = Object.assign(new Drive(), car),
+      powered = Object.assign(new Drive(), car)
+    drive(coasting, 0.2)
+    drive(powered, 0.2, steer, 'KeyW')
+    drive(car, 0.2, 'KeyW', counter)
+    assert(Math.abs(car.slip) < Math.abs(coasting.slip))
+    assert(Math.abs(coasting.slip) < Math.abs(powered.slip))
+    drive(car, 0.1, 'KeyW', counter)
+    assert(Math.abs(car.slip) < 0.06 && car.drift < 0.09)
+    car.recover()
+    assert.equal(car.tireLoad + car.slip + car.drift, 0)
+  }
+  const low = new Drive()
+  low.speed = 4
+  drive(low, 0.15, 'KeyW', 'KeyA', 'Space')
+  assert.equal(low.drift, 0)
+})
+
+test('both back tires emit smoke, grit and bounded fading tracks, including across slow frames', () => {
+  const scene = new T.Scene(),
+    trails = tireTrails(scene),
+    car = new T.Group()
+  const spray = scene.children.find((o) => o.isPoints).geometry
+  const tracks = scene.children.find((o) => o.isMesh).geometry
+  const state = { speed: 28, tireLoad: 0, slip: 0.28, lateral: 0 }
+  trails.update(0.05, car, state, 720)
+  assert.equal(spray.drawRange.count, 0)
+  state.tireLoad = 1
+  for (let i = 0; i < 5; i++) {
+    car.position.z -= 1.4
+    trails.update(0.05, car, state, 720)
+  }
+  const count = spray.drawRange.count
+  assert(count >= 100)
+  const x = Array.from({ length: count }, (_, i) => spray.attributes.position.getX(i))
+  assert(Math.min(...x) < -0.84 && Math.max(...x) > 0.84)
+  const kinds = new Set(x.map((_, i) => spray.attributes.life.getZ(i)))
+  assert(kinds.has(0) && kinds.has(2))
+  assert.equal(tracks.drawRange.count, 48)
+  for (let i = 0; i < 300; i++) {
+    car.position.z -= 1.4
+    trails.update(0.05, car, state, 720)
+  }
+  assert.equal(spray.drawRange.count, spray.attributes.position.count)
+  assert.equal(tracks.drawRange.count, tracks.attributes.position.count)
+  for (const g of [spray, tracks])
+    for (const a of Object.values(g.attributes)) assert(a.array.every(Number.isFinite))
+  state.tireLoad = 0
+  for (let i = 0; i < 100; i++) trails.update(0.05, car, state, 720)
+  assert.equal(spray.drawRange.count + tracks.drawRange.count, 0)
 })

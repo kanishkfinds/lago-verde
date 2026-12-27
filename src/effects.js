@@ -1,15 +1,24 @@
 import * as T from 'three'
 import { sunDirection } from './sky.js'
 import { random } from './terrain.js'
+import { TOP_SPEED } from './drive.js'
+
+// Amount of the moving image blended into the sharp scenery, independent of FPS.
+export function motionBlur(speed) {
+  const ratio = T.MathUtils.clamp(Math.abs(speed) / TOP_SPEED, 0, 1)
+  return 0.75 * ratio * (0.52 + 0.48 * ratio)
+}
+
 // Composite in scene-linear colour with a single output transfer at the end.
 const fragmentShader = `
 uniform sampler2D imageTex,zTex;
 uniform vec2 pixel,lightUV;
-uniform float sunlit,shutter;
+uniform float sunlit,shutter,blurMix;
 uniform mat4 previousFromClip;
 varying vec2 coord;
 float depth(vec2 p){return .09/(1.-texture2D(zTex,p).r*(1.-.09/2300.));}
 float grain(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711,.005838))));}
+float carRadius(vec2 uv){return length((uv-vec2(.5,.365))*vec2(pixel.y/pixel.x,1.12));}
 void main(){
   vec2 uv=coord;
   vec3 c=texture2D(imageTex,uv).rgb;
@@ -29,16 +38,33 @@ void main(){
       dir=mat2(-.737,.676,-.676,-.737)*dir;
     }
   }
-  float speed=shutter*smoothstep(3.7,7.,d);
-  if(speed>.001){
+  // Keep the car and its contact shadow crisp. The HUD is drawn separately.
+  float radius=carRadius(uv);
+  float scenery=max(smoothstep(.215,.33,radius),smoothstep(10.8,14.,d));
+  float blend=blurMix*scenery;
+  if(blend>.002){
     vec4 prev=previousFromClip*vec4(uv*2.-1.,texture2D(zTex,uv).x*2.-1.,1.);
-    vec2 v=clamp((prev.xy/prev.w*.5+.5-uv)*speed,vec2(-.042),vec2(.042));
-    // Protect the vehicle and instruments in the foreground.
-    float mask=smoothstep(.116,.215,length((uv-vec2(.5,.36))*vec2(1.,.77)));
-    v*=max(mask,smoothstep(9.,16.,d));
-    for(int i=1;i<=5;i++) c+=texture2D(imageTex,uv+v*(float(i)-g)*.2).rgb;
-    c/=6.;
-    outline*=1.-min(length(v)*36.,.87);
+    vec2 v=(prev.xy/max(.001,prev.w)*.5+.5-uv)*shutter;
+    // Limit long trails on nearby scenery while retaining the bend's direction.
+    float extent=length(v);
+    v*=min(1.,.165/max(extent,.00001));
+    float motion=smoothstep(.0002,.004,extent);
+    if(motion>0.){
+      int count=int(clamp(4.+length(v/pixel)*.19,4.,20.));
+      vec3 streak=vec3(0.);
+      float samples=0.;
+      for(int i=0;i<20;i++){
+        if(i>=count) break;
+        float t=(float(i)+.5+(g-.5)*.73)/float(count);
+        vec2 sampleUV=uv+v*t;
+        // Do not pull the tail lamps and bumper into the road below them.
+        if(carRadius(sampleUV)<.268 && depth(sampleUV)<10.8) break;
+        streak+=texture2D(imageTex,sampleUV).rgb;
+        samples+=1.;
+      }
+      if(samples>0.)c=mix(c,streak/samples,blend*motion);
+      outline*=1.-blend*motion;
+    }
   }
   c*=1.-.043*occ;
   c=mix(c,vec3(.005,.006,.008),outline*(.72+.15*g));
@@ -70,6 +96,7 @@ export function effects(renderer) {
     zTex: { value: target.depthTexture },
     previousFromClip: { value: new T.Matrix4() },
     shutter: { value: 0 },
+    blurMix: { value: 0 },
     sunlit: { value: 0 },
     lightUV: { value: new T.Vector2() },
   }
@@ -99,7 +126,9 @@ export function effects(renderer) {
         .multiply(camera.matrixWorld)
         .multiply(camera.projectionMatrixInverse)
       prev.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
-      uniforms.shutter.value = orbit ? 0 : T.MathUtils.smoothstep(speed, 12, 61) * Math.min(1.7, 0.019 / dt)
+      const amount = orbit || dt <= 0 ? 0 : motionBlur(speed)
+      uniforms.blurMix.value = amount
+      uniforms.shutter.value = (0.014 + 0.062 * amount) / Math.max(0.004, dt)
       const point = sunDirection.clone().add(camera.position).project(camera)
       uniforms.lightUV.value.set(0.5 + 0.5 * point.x, 0.5 + 0.5 * point.y)
       uniforms.sunlit.value =

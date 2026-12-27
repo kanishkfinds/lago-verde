@@ -1,3 +1,4 @@
+import { tireTrails } from './tires.js'
 import * as T from 'three'
 import { lake } from './water.js'
 import { effects, pollen } from './effects.js'
@@ -27,6 +28,7 @@ function start() {
     post = effects(renderer),
     time = pollen(scene)
   scene.add(car, water)
+  const tires = tireTrails(scene)
   let quality = 1,
     redraw = true
   function resize() {
@@ -54,6 +56,7 @@ function start() {
     for (let remaining = dt; remaining > 0; remaining -= 1 / 120)
       driver.step(Math.min(remaining, 1 / 120), ui.keys)
     const f = driver.pose(car)
+    tires.update(dt, car, driver, canvas.height)
     chase.update(dt, driver, car, f)
     mats.cutaway.value =
       5.7 * T.MathUtils.smoothstep(Math.abs(Math.sin(chase.orbit + driver.yaw - f.yaw)), 0.19, 0.7)

@@ -1,3 +1,4 @@
+import { TOP_SPEED } from './drive.js'
 import { length } from './road.js'
 const el = (id) => document.getElementById(id)
 export function controls(canvas, chase, driver) {
@@ -85,7 +86,7 @@ export function controls(canvas, chase, driver) {
       speed.textContent = (state.speed < 0 ? 'R ' : '') + kmh
       dist.textContent = (state.odometer / 1000).toFixed(2)
       lap.textContent = String(1 + Math.max(0, Math.floor(state.d / length))).padStart(2, '0')
-      bar.style.width = Math.max(5, kmh / 2.45) + '%'
+      bar.style.width = Math.max(5, (100 * Math.abs(state.speed)) / TOP_SPEED) + '%'
       if (state.contact && Math.abs(state.speed) < 1) {
         guide.textContent = 'S to reverse  ·  R to reset on road'
         guide.style.opacity = '1'

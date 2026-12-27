@@ -17,9 +17,16 @@ Use a desktop browser with WebGL 2 and hardware acceleration. Hold **W** to acce
 | R | Reset on the road at your current progress |
 | A / D or ← / → | Steer |
 | Space | Handbrake |
+| W + A or D + a tap of Space | Start a drift |
 | Hold left mouse and drag | Orbit and tilt the camera |
 | Release the mouse | Ease back to chase view |
 | Esc or pause button | Pause or resume |
+
+## Drifting
+
+Approach a bend at about 70–100 km/h. Hold **W**, turn into the bend, and tap **Space** for about a third of a second. Release Space and stay on the throttle to carry the slide. Steer briefly in the opposite direction to catch it, then straighten the wheels. Lifting off the throttle also helps the tires regain grip.
+
+Rear tires leave skid marks and throw up smoke and grit as they lose traction. Motion blur increases with speed, blending up to 75% blurred scenery at 237 km/h. The car and instruments stay sharp.
 
 ## Play offline
 

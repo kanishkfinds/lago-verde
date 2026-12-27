@@ -2,6 +2,8 @@ import * as T from 'three'
 import { frame, V } from './road.js'
 const { clamp, damp } = T.MathUtils
 export const angle = (x) => Math.atan2(Math.sin(x), Math.cos(x))
+// The engine balances drag at 237 km/h. Use the same limit for the HUD and shutter.
+export const TOP_SPEED = 237 / 3.6
 export class Drive {
   d = 0
   odometer = 0
@@ -23,6 +25,9 @@ export class Drive {
   spin = 0
   brake = false
   slip = 0
+  drift = 0
+  rearSpin = 0
+  tireLoad = 0
   step(dt, keys) {
     const input =
       Number(keys.has('KeyD') || keys.has('ArrowRight')) - Number(keys.has('KeyA') || keys.has('ArrowLeft'))
@@ -35,13 +40,24 @@ export class Drive {
     this.brakeHeld = brakeKey
     this.brake = hand || (brakeKey && !this.reversing) || (gas && this.speed < 0)
     const speed = Math.abs(this.speed)
-    const drag = 0.7 + 0.00135 * speed ** 2 + Math.max(0, Math.abs(this.lateral) - 3.15) * 3.6
+    const forward = T.MathUtils.smoothstep(this.speed, 5, 14)
+    const counter = input * this.slip < -0.015
+    const initiate = hand && input !== 0 && !brakeKey && !counter
+    // A handbrake tap breaks rear traction. Power sustains the slide, while
+    // lifting or steering into the skid restores grip more quickly.
+    const sustain = gas && input * this.slip > 0.05 && !brakeKey && !hand
+    const loss = initiate ? forward : sustain ? 0.87 * forward * this.drift : 0
+    this.drift = damp(this.drift, loss, initiate ? 10 : counter ? 9 : sustain ? 3 : 3.6, dt)
+    if (this.drift < 0.001 || this.speed <= 2) this.drift = 0
+    const slideDrag = Math.abs(Math.sin(this.slip)) * (4 + speed * 0.24)
+    const drag = 0.7 + 0.00135 * speed ** 2 + Math.max(0, Math.abs(this.lateral) - 3.15) * 3.6 + slideDrag
     const throttle = gas ? 8.4 - speed * 0.028 : this.reversing ? -4.7 : 0
+    const poweredSlide = hand && gas && this.drift > 0 && !brakeKey && this.speed > 0
     if (this.brake || !throttle) {
-      this.speed =
-        Math.sign(this.speed) * Math.max(0, speed - dt * (drag + (hand ? 14 : this.brake ? 10.8 : 0)))
+      const braking = hand ? 14 - (poweredSlide ? 12 : 5) * this.drift : this.brake ? 10.8 : 0
+      this.speed = Math.sign(this.speed) * Math.max(0, speed - dt * (drag + braking))
     } else {
-      this.speed = clamp(this.speed + dt * (throttle - Math.sign(throttle) * drag), -7, 68)
+      this.speed = clamp(this.speed + dt * (throttle - Math.sign(throttle) * drag), -7, TOP_SPEED)
     }
     this.steer = damp(this.steer, input, input === 0 ? 16 : this.steer * input < 0 ? 13 : 7.8, dt)
     if (Math.abs(this.steer) < 0.0001) this.steer = 0
@@ -49,14 +65,25 @@ export class Drive {
     // speed keep short taps useful without changing the driver's chosen yaw.
     const lock = Math.atan((2.88 * (0.38 + 0.62 / (1 + speed / 15))) / (speed + 3.5))
     this.wheelAngle = this.steer ? -this.steer * lock : 0
-    this.slip = damp(this.slip, hand ? this.steer * Math.min(0.28, speed * 0.014) : 0, 5, dt)
     // A stopped car against the boundary must not creep with throttle held.
-    const pushing = this.speed * this.lateral * Math.sin(frame(this.d).yaw - this.yaw) > 0
+    const pushing =
+      this.contact && this.speed * this.lateral * Math.sin(frame(this.d).yaw - this.yaw - this.slip) > 0
     if (this.contact && !speed && pushing && !input) this.speed = 0
     const travel = this.speed * dt
-    const turn = ((travel * Math.tan(this.wheelAngle)) / 2.88) * (hand ? 1.48 : 1)
+    // The body yaws ahead of its velocity vector on loose rear tires. The
+    // momentum angle lags steering and decays with the available lateral grip.
+    const baseTurn = (travel * Math.tan(this.wheelAngle)) / 2.88
+    let turn = baseTurn * (1 + this.drift * (counter ? 0.45 : 1.75))
+    const oldSlip = this.slip
+    const grip = 8.5 - 7.45 * this.drift + (counter ? 2 : 0)
+    this.slip = clamp((oldSlip - turn * this.drift) * Math.exp(-grip * dt), -0.57, 0.57)
+    if (Math.abs(this.slip) < 0.0001 || speed < 2) this.slip = 0
+    // As grip returns, the rear catches up with the direction of travel.
+    if (Math.abs(this.slip) < Math.abs(oldSlip) && speed > 2) {
+      turn += (oldSlip - this.slip) * (counter ? 0.76 : 0.46)
+    }
     if (travel !== 0) {
-      const direction = this.yaw + turn * 0.5 + this.slip
+      const direction = this.yaw + (turn + oldSlip + this.slip) * 0.5
       this.yaw = angle(this.yaw + turn)
       // Advance freely in world XZ. The nearest spline station supplies only
       // ground height, scenery, lap progress and shoulder collision geometry.
@@ -79,15 +106,20 @@ export class Drive {
       let actual = travel
       if (this.contact) {
         // Dissipate impact energy without aligning the car with the road.
-        const outward = Math.abs(Math.sin(relative))
-        actual *= Math.abs(Math.cos(relative))
+        const outward = Math.abs(Math.sin(relative + this.slip))
+        actual *= Math.abs(Math.cos(relative + this.slip))
         this.speed *= Math.exp(-dt * (3 + 40 * outward))
         if (Math.abs(this.speed) < 1 && outward > 0.08 && !input) this.speed = 0
       }
       this.odometer += Math.abs(actual)
       this.spin -= actual / 0.369
+      const rearRate = hand ? 0.08 : 1 + (gas ? 0.6 * this.drift : 0)
+      this.rearSpin -= (rearRate * actual) / 0.369
     }
-    this.roll = damp(this.roll, this.steer * 0.035 * Math.min(1, speed / 15), 6, dt)
+    const scrub = Math.abs(this.speed * Math.sin(this.slip))
+    const lockup = hand && this.speed > 0 ? 0.42 + 0.22 * this.drift : 0
+    this.tireLoad = T.MathUtils.smoothstep(this.speed, 2, 10) * Math.min(1, lockup + scrub / 7)
+    this.roll = damp(this.roll, (this.steer * 0.035 + this.slip * 0.058) * Math.min(1, speed / 15), 6, dt)
     const acc = (Math.abs(this.speed) - speed) / dt
     this.pitch = damp(this.pitch, clamp(acc * 0.002, -0.023, 0.012) * Math.min(1, speed), 6, dt)
   }
@@ -102,7 +134,7 @@ export class Drive {
     body.position.y = 0.008 * Math.sin(this.d * 0.66) * Math.min(Math.abs(this.speed) * 0.08, 1)
     for (const wheel of wheels) {
       wheel.rotation.y = wheel.position.z < 0 ? this.wheelAngle : 0
-      wheel.children[0].rotation.x = this.spin
+      wheel.children[0].rotation.x = wheel.position.z < 0 ? this.spin : this.rearSpin
     }
     car.userData.lamp.color.setHex(this.brake ? 0xff532a : 0xff1930)
     return f
@@ -121,7 +153,7 @@ export class Chase {
       this.orbit = damp(angle(this.orbit), 0, 5, dt)
       this.tilt = damp(this.tilt, 0, 5, dt)
     }
-    const desired = state.yaw
+    const desired = state.yaw + state.slip * 0.72
     const slope = f.f.y * Math.cos(desired - f.yaw)
     if (this.yaw === null) {
       this.yaw = desired
