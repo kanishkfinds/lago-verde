@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Lago Verde • Endless Drive</title>
+    <style>
+      :root {
+        --ink: #142322;
+        --paper: #fff9e7;
+        --gold: #ffd34d;
+        --space: clamp(16px, 2.45vw, 48px);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+        background: #aad8ec;
+        font-family: Arial, Helvetica, sans-serif;
+        color: var(--paper);
+        user-select: none;
+      }
+      canvas {
+        display: block;
+        touch-action: none;
+        cursor: grab;
+        width: 100%;
+        height: 100%;
+      }
+      canvas:active {
+        cursor: grabbing;
+      }
+      button {
+        font: inherit;
+        cursor: pointer;
+        border: 0;
+        color: var(--ink);
+        font-weight: 900;
+        pointer-events: auto;
+      }
+      button:focus-visible {
+        outline: 3px solid #f3ad24;
+        outline-offset: 4px;
+      }
+      #hud {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        background: linear-gradient(transparent 77%, rgba(15, 22, 24, 0.43));
+        font-variant-numeric: tabular-nums;
+      }
+      header,
+      footer {
+        position: absolute;
+        left: var(--space);
+        right: var(--space);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      header {
+        top: var(--space);
+      }
+      #brand {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        color: var(--ink);
+        font-weight: 1000;
+        font-style: italic;
+        font-size: clamp(15px, 1.64vw, 25px);
+        letter-spacing: -1px;
+        text-transform: uppercase;
+        text-shadow:
+          1px 1px var(--paper),
+          -1px -1px var(--paper),
+          -1px 1px var(--paper),
+          1px -1px var(--paper);
+      }
+      #brand svg {
+        width: clamp(38px, 3.9vw, 66px);
+        filter: drop-shadow(1px 1px 0 var(--paper));
+      }
+      #pause {
+        width: 41px;
+        height: 41px;
+        border: 2px solid var(--ink);
+        background: var(--paper);
+        border-radius: 50%;
+        display: grid;
+        place-content: center;
+        box-shadow: 2px 3px var(--ink);
+      }
+      #pause:hover,
+      #resume:hover {
+        background: var(--gold);
+        transform: translateY(-1px);
+      }
+      #pause:before {
+        content: '';
+        width: 5px;
+        height: 14px;
+        border-left: 4px solid;
+        border-right: 4px solid;
+      }
+      footer {
+        bottom: var(--space);
+        align-items: flex-end;
+        text-shadow: 1px 2px 1px #162021b0;
+      }
+      #trip {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        font-style: italic;
+        font-size: clamp(19px, 2.1vw, 32px);
+        font-weight: 800;
+      }
+      #trip div + div {
+        border-left: 1.5px solid #fff8;
+        padding-left: 18px;
+      }
+      small {
+        display: block;
+        letter-spacing: 2px;
+        font-size: 10px;
+        margin-bottom: 6px;
+        font-weight: 700;
+        font-style: normal;
+      }
+      em {
+        font-size: 12px;
+        letter-spacing: 1px;
+        font-weight: 700;
+      }
+      #dial {
+        text-align: right;
+        font-style: italic;
+      }
+      #speed {
+        font-weight: 1000;
+        font-size: clamp(42px, 5.1vw, 84px);
+        letter-spacing: -3px;
+        line-height: 1;
+        margin-right: 7px;
+      }
+      #revs {
+        width: clamp(113px, 12vw, 192px);
+        height: 7px;
+        transform: skew(-26deg);
+        margin-top: 8px;
+        background: #fffa;
+        mask: repeating-linear-gradient(90deg, black 0 4%, transparent 4% 5%);
+      }
+      #bar {
+        height: 100%;
+        width: 5%;
+        background: var(--gold);
+      }
+      #guide {
+        position: absolute;
+        bottom: var(--space);
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        gap: 22px;
+        font-size: 12px;
+        align-items: center;
+        font-weight: bold;
+        white-space: nowrap;
+        transition: opacity 0.6s;
+        text-shadow: 0 1px 3px #000;
+      }
+      #guide span {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+      kbd {
+        color: var(--ink);
+        border: 1.5px solid var(--ink);
+        background: var(--paper);
+        border-radius: 4px;
+        box-shadow: 1px 2px var(--ink);
+        font: bold 12px Arial;
+        text-align: center;
+        padding: 4px 6px;
+        min-width: 23px;
+        text-shadow: none;
+      }
+      #overlay {
+        position: fixed;
+        inset: 0;
+        background: #0c191d73;
+        display: grid;
+        place-items: center;
+        backdrop-filter: blur(5px);
+      }
+      [hidden] {
+        display: none !important;
+      }
+      article {
+        width: min(375px, 90vw);
+        padding: 29px 32px;
+        background: var(--paper);
+        color: var(--ink);
+        border: 3px solid;
+        box-shadow: 7px 8px var(--ink);
+        border-radius: 8px;
+        max-height: 94vh;
+        overflow: auto;
+      }
+      h1 {
+        margin: 0 0 22px;
+        font-size: 37px;
+        font-style: italic;
+        letter-spacing: -1.5px;
+      }
+      article div {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin: 13px 0;
+        font-size: 14px;
+      }
+      #resume {
+        width: 100%;
+        padding: 13px;
+        margin-top: 17px;
+        background: #a3da67;
+        border: 2px solid;
+        border-radius: 5px;
+        box-shadow: 2px 3px;
+      }
+      #loading {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        background: var(--paper);
+        font: bold italic 24px Arial;
+        color: var(--ink);
+        text-align: center;
+        padding: 10%;
+      }
+      @media (max-width: 790px) {
+        #guide {
+          font-size: 11px;
+          gap: 10px;
+        }
+        #guide span + span {
+          display: none;
+        }
+        #trip {
+          gap: 9px;
+        }
+        #trip div + div {
+          padding-left: 9px;
+        }
+      }
+      @media (max-width: 530px) {
+        #guide {
+          bottom: 104px;
+        }
+        small {
+          font-size: 9px;
+        }
+        #revs {
+          width: 85px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="hud">
+      <header>
+        <div id="brand">
+          <svg
+            viewBox="0 0 58 43"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.6"
+            stroke-linejoin="round"
+          >
+            <circle cx="37" cy="15" r="12" fill="#ffd34d" />
+            <path d="M2 31 22 7 34 23 41 15 56 31Z" fill="#89bd74" />
+            <path d="m12 19 10-12 8 11-8-3-4 5Z" fill="#fff9e7" stroke-width="2" />
+            <path d="M5 36h47M13 41h31" stroke-linecap="round" /></svg
+          >Lago Verde
+        </div>
+        <button id="pause" aria-label="Pause" title="Pause (Esc)"></button>
+      </header>
+      <footer>
+        <div id="trip">
+          <div><small>DISTANCE</small><span id="distance">0.00</span> <em>KM</em></div>
+          <div><small>LAP</small><span id="lap">01</span></div>
+        </div>
+        <div id="dial">
+          <span id="speed">0</span> <em>KM/H</em>
+          <div id="revs"><div id="bar"></div></div>
+        </div>
+      </footer>
+      <div id="guide">
+        <span><kbd>W</kbd> Accelerate</span><span><kbd>A</kbd><kbd>D</kbd> Steer</span
+        ><span>Drag to look around</span>
+      </div>
+    </div>
+    <div id="overlay" hidden>
+      <article role="dialog" aria-modal="true" aria-labelledby="paused">
+        <small>LAGO VERDE &nbsp; / &nbsp; 24.37 KM</small>
+        <h1 id="paused">Drive paused</h1>
+        <div>Accelerate <kbd>W &nbsp; / &nbsp; ↑</kbd></div>
+        <div>Brake · press again to reverse <kbd>S &nbsp; / &nbsp; ↓</kbd></div>
+        <div>Steer <kbd>A D &nbsp; / &nbsp; ← →</kbd></div>
+        <div>Handbrake <kbd>Space</kbd></div>
+        <div>Reset on road <kbd>R</kbd></div>
+        <div>Look around <kbd>Left-click + drag</kbd></div>
+        <div>Pause or resume <kbd>Esc</kbd></div>
+        <button id="resume">Resume drive</button>
+      </article>
+    </div>
+    <div id="loading">Lago Verde &nbsp; / &nbsp; Loading the lakeside…</div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

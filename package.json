@@ -1,0 +1,19 @@
+{
+  "name": "lago-verde",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "An illustrated lakeside driving loop in Three.js",
+  "scripts": {
+    "dev": "vite",
+    "build": "node build.mjs",
+    "test": "node --test --test-isolation=none"
+  },
+  "dependencies": {
+    "three": "0.176.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12",
+    "vite": "6.4.6"
+  }
+}
