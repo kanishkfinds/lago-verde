@@ -15,14 +15,19 @@ export function controls(canvas, chase, driver) {
     'ArrowRight',
     'Space',
   ]
-  let paused = false,
-    dragId = null,
-    lastX = 0,
-    lastY = 0
+  let paused = false
+  let lockPending = false
+  let hintUntil = 0
   function release() {
-    chase.dragging = false
-    if (dragId !== null && canvas.hasPointerCapture(dragId)) canvas.releasePointerCapture(dragId)
-    dragId = null
+    chase.freeLook = false
+    if (document.pointerLockElement === canvas) document.exitPointerLock()
+  }
+  function lockFailed() {
+    lockPending = false
+    if (paused || document.pointerLockElement === canvas) return
+    hintUntil = performance.now() + 3200
+    guide.textContent = 'Mouse lock unavailable. Click again or open the game in a desktop tab.'
+    guide.style.opacity = '1'
   }
   function pause(value) {
     paused = value
@@ -37,7 +42,11 @@ export function controls(canvas, chase, driver) {
   el('resume').onclick = () => pause(false)
   window.addEventListener('keydown', (e) => {
     if (e.altKey || e.ctrlKey || e.metaKey) return
-    if (e.code === 'Escape' && !e.repeat) pause(!paused)
+    if (e.code === 'Escape' && !e.repeat) {
+      if (chase.freeLook || document.pointerLockElement === canvas) release()
+      else pause(!paused)
+      return
+    }
     if (!paused && e.code === 'KeyR' && !e.repeat) {
       driver.recover()
       chase.yaw = null
@@ -52,25 +61,35 @@ export function controls(canvas, chase, driver) {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) pause(true)
   })
-  canvas.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0 || paused || dragId !== null) return
-    lastX = e.clientX
-    lastY = e.clientY
-    dragId = e.pointerId
-    canvas.setPointerCapture(dragId)
-    chase.dragging = true
+  // Browser pointer lock hides the cursor and delivers relative motion even
+  // past screen edges. Mouse buttons need not stay down while looking around.
+  canvas.addEventListener('click', (e) => {
+    if (paused || e.button !== 0 || lockPending) return
+    if (document.pointerLockElement === canvas) return release()
+    if (!canvas.requestPointerLock) return lockFailed()
+    lockPending = true
+    try {
+      canvas.requestPointerLock()?.catch(lockFailed)
+    } catch {
+      lockFailed()
+    }
   })
-  canvas.addEventListener('pointermove', (e) => {
-    if (e.pointerId !== dragId) return
-    chase.orbit -= ((e.clientX - lastX) * Math.PI * 2) / Math.min(760, innerWidth * 0.48)
-    chase.tilt = Math.min(0.72, Math.max(-0.155, chase.tilt + (e.clientY - lastY) * 0.003))
-    lastX = e.clientX
-    lastY = e.clientY
+  document.addEventListener('pointerlockerror', lockFailed)
+  document.addEventListener('pointerlockchange', () => {
+    lockPending = false
+    if (paused || document.hidden) return release()
+    chase.freeLook = document.pointerLockElement === canvas
+    if (chase.freeLook) {
+      hintUntil = 0
+      guide.style.opacity = '0'
+    }
   })
-  for (const event of ['pointerup', 'pointercancel', 'lostpointercapture'])
-    canvas.addEventListener(event, (e) => {
-      if (e.pointerId === dragId) release()
-    })
+  document.addEventListener('mousemove', (e) => {
+    if (!chase.freeLook || document.pointerLockElement !== canvas || paused) return
+    chase.orbit -= (e.movementX * Math.PI * 2) / 1100
+    chase.tilt = Math.min(0.72, Math.max(-0.155, chase.tilt + e.movementY * 0.003))
+    chase.lookMoved = true
+  })
   const speed = el('speed'),
     dist = el('distance'),
     lap = el('lap'),
@@ -87,10 +106,15 @@ export function controls(canvas, chase, driver) {
       dist.textContent = (state.odometer / 1000).toFixed(2)
       lap.textContent = String(1 + Math.max(0, Math.floor(state.d / length))).padStart(2, '0')
       bar.style.width = Math.max(5, (100 * Math.abs(state.speed)) / TOP_SPEED) + '%'
+      if (hintUntil) {
+        if (performance.now() < hintUntil) return
+        hintUntil = 0
+        guide.style.opacity = '0'
+      }
       if (state.contact && Math.abs(state.speed) < 1) {
         guide.textContent = 'S to reverse  ·  R to reset on road'
         guide.style.opacity = '1'
-      } else if (state.odometer > 2 || chase.dragging) guide.style.opacity = '0'
+      } else if (state.odometer > 2 || chase.freeLook) guide.style.opacity = '0'
     },
   }
 }

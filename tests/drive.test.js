@@ -151,7 +151,7 @@ test('two laps using simulated manual key presses, streamed scenery and chase vi
   assert(car.userData.wheels.every((o) => o.children[0].rotation.x < -100000))
   assert.equal(Math.floor(d.d / length), 2)
 })
-test('pointer capture, 360° orbit, automatic return, key release, pause and resume', () => {
+test('click to lock, hands-free 360° orbit, unlock, pause and resume', () => {
   const node = () => ({
     events: {},
     style: {},
@@ -160,11 +160,6 @@ test('pointer capture, 360° orbit, automatic return, key release, pause and res
     },
     focus() {},
     blur() {},
-    setPointerCapture() {},
-    hasPointerCapture() {
-      return true
-    },
-    releasePointerCapture() {},
   })
   globalThis.window = node()
   globalThis.innerWidth = 1200
@@ -174,22 +169,58 @@ test('pointer capture, 360° orbit, automatic return, key release, pause and res
     chase = new Chase(),
     driver = new Drive(),
     ui = controls(canvas, chase, driver)
-  const pointer = (clientX) => ({ clientX, clientY: 200, button: 0, pointerId: 1 })
+  const click = () => canvas.events.click({ button: 0 })
+  const move = (movementX, movementY = 0) => document.events.mousemove({ movementX, movementY, buttons: 0 })
+  const lock = (target) => {
+    document.pointerLockElement = target
+    document.events.pointerlockchange()
+  }
+  canvas.requestPointerLock = () => lock(canvas)
+  document.exitPointerLock = () => lock(null)
   const f = frame(0),
     car = { position: f.p }
   chase.update(0.016, driver, car, f)
   const start = chase.camera.position.clone()
-  canvas.events.pointerdown(pointer(100))
-  canvas.events.pointermove(pointer(388))
-  chase.update(0.016, driver, car, f)
+  canvas.events.click({ button: 2 })
+  move(50)
+  assert.equal(chase.orbit, 0)
+  click()
+  assert(chase.freeLook)
+  move(550)
+  for (let i = 0; i < 60; i++) chase.update(1 / 60, driver, car, f)
   assert(chase.camera.position.clone().sub(f.p).dot(f.f) > 6)
-  canvas.events.pointermove(pointer(676))
+  move(550)
   chase.update(0.016, driver, car, f)
   assert(chase.camera.position.distanceTo(start) < 0.01)
-  canvas.events.pointermove(pointer(222))
-  canvas.events.pointerup(pointer(222))
+  move(180, 100)
+  assert.equal(chase.tilt, 0.3)
+  click()
+  assert(!chase.freeLook && document.pointerLockElement === null)
+  const released = chase.orbit
+  move(200)
+  assert.equal(chase.orbit, released)
   for (let i = 0; i < 150; i++) chase.update(1 / 60, driver, car, f)
   assert(chase.camera.position.distanceTo(start) < 0.01)
+  click()
+  window.events.keydown({ code: 'Escape' })
+  assert(!ui.paused && !chase.freeLook)
+  click()
+  lock(null)
+  assert(!chase.freeLook)
+  click()
+  window.events.blur()
+  assert(!chase.freeLook && ui.paused && !document.pointerLockElement)
+  elements.resume.onclick()
+  canvas.requestPointerLock = () => {
+    throw new Error('denied')
+  }
+  click()
+  assert(!chase.freeLook)
+  assert.match(elements.guide.textContent, /Mouse lock unavailable/)
+  canvas.requestPointerLock = () => lock(canvas)
+  click()
+  assert(chase.freeLook)
+  click()
   driver.speed = 17
   window.events.keydown({ code: 'KeyR' })
   assert.equal(driver.speed, 0)

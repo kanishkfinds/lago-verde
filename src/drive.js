@@ -144,12 +144,13 @@ export class Chase {
   camera = new T.PerspectiveCamera(49, 1, 0.09, 2300)
   orbit = 0
   tilt = 0
-  dragging = false
+  freeLook = false
+  lookMoved = false
   yaw = null
   pitch = 0
   pull = 0
   update(dt, state, car, f) {
-    if (!this.dragging) {
+    if (!this.freeLook) {
       this.orbit = damp(angle(this.orbit), 0, 5, dt)
       this.tilt = damp(this.tilt, 0, 5, dt)
     }

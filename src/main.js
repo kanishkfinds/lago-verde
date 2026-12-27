@@ -64,7 +64,9 @@ function start() {
     water.position.set(car.position.x, 0, car.position.z)
     water.material.uniforms.time.value = time.value += dt
     lights(car.position, f.f)
-    post.draw(scene, chase.camera, driver.speed, dt, chase.dragging || redraw)
+    const returning = !chase.freeLook && (Math.abs(chase.orbit) > 0.015 || Math.abs(chase.tilt) > 0.015)
+    post.draw(scene, chase.camera, driver.speed, dt, chase.lookMoved || returning || redraw)
+    chase.lookMoved = false
     ui.update(driver)
     if (redraw) {
       document.getElementById('loading').hidden = true

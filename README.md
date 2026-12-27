@@ -18,8 +18,8 @@ Use a desktop browser with WebGL 2 and hardware acceleration. Hold **W** to acce
 | A / D or ← / → | Steer |
 | Space | Handbrake |
 | W + A or D + a tap of Space | Start a drift |
-| Hold left mouse and drag | Orbit and tilt the camera |
-| Release the mouse | Ease back to chase view |
+| Left-click the game | Hide the cursor and look around freely by moving the mouse |
+| Click again or press Esc | Release the cursor and ease back to chase view |
 | Esc or pause button | Pause or resume |
 
 ## Drifting
