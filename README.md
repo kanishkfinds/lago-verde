@@ -4,7 +4,7 @@
 
 Race a white supercar against 2–8 AI drivers on a 6 km lakeside route. Enter a track seed to repeat the curves, hills, roadside vegetation ramps and slowdown zones, or choose Random for another course. Your starting position is behind the AI field. All cars collide, including AI drivers racing each other.
 
-Choose Easy, Medium, Hard or Impossible. Medium is the default. Every driver uses the same controls and vehicle physics, including acceleration, steering, braking, boost recharge, jumps, collisions and slowdown penalties. Difficulty changes how often opponents react, how far ahead they plan and when they brake, pass or use boost. Impossible drivers aim for the inside of corners when traffic permits. The winner is decided by finish time.
+Choose Easy, Medium, Hard or Impossible. The default grid has eight AI opponents on Impossible. Every driver uses the same controls and vehicle physics, including acceleration, steering, braking, boost recharge, jumps, collisions and slowdown penalties. Difficulty changes how often opponents react, how far ahead they plan and when they brake, pass or use boost. Impossible drivers aim for the inside of corners when traffic permits. The winner is decided by finish time.
 
 Red stripes cover one to four lanes and cut speed by 44% on contact. Yellow ramps give a burst of up to 18 m/s (65 km/h) when you jump off the lip. Both features appear more frequently near the finish and affect all cars.
 
@@ -28,6 +28,12 @@ Use a desktop browser with WebGL 2 and hardware acceleration. Hold **W** to acce
 | Left-click the game | Hide the cursor and look around freely by moving the mouse |
 | Click again or press Esc | Release the cursor and ease back to chase view |
 | Esc or pause button | Pause or resume |
+
+## Sound
+
+Start a race to enable audio. Use Turn off music before racing to keep only the driving sounds. Each race, replay and song ending picks a random track without repeating the current song. The pause menu lets you choose Aaja Ve Aaja, Afterglow, Highline or Music off. Press **M** for mute and **N** for a different random song. Adjust driving sounds and music separately under **Esc**. The standalone build embeds the songs and the real-time sound engine for offline play.
+
+The engine, road, traffic and contact synthesizers, Afterglow and Highline come from [Strada](https://github.com/Leonxlnx/Strada/tree/49c6e860c5370dbeac152e8b1a59f57cb88c219a) by Leonxlnx and Strada contributors. See the [MIT notice](src/strada/LICENSE). Lago Verde maps its own car physics into the synth and adapts Strada’s audio playback code. The separately supplied Aaja Ve Aaja MP3 is outside that license.
 
 ## Drifting
 

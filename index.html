@@ -511,6 +511,11 @@
           top: 74px;
         }
       }
+      #toggleMusic {
+        width: 100%;
+        padding: 8px;
+      }
+      #pausedSong,
       #difficulty {
         color: var(--ink);
         font: bold 15px Arial;
@@ -529,6 +534,32 @@
         text-shadow: 2px 2px 1px var(--ink);
         letter-spacing: 1px;
       }
+      #mute {
+        margin-left: auto;
+        margin-right: 12px;
+        padding: 8px 11px;
+        font-size: 13px;
+        background: var(--paper);
+        border: 2px solid var(--ink);
+        box-shadow: 2px 3px var(--ink);
+        border-radius: 5px;
+      }
+      #mute:hover,
+      #mute[aria-pressed='true'] {
+        background: var(--gold);
+      }
+      #overlay input[type='range'] {
+        width: 51%;
+        padding: 0;
+        accent-color: var(--ink);
+      }
+      @media (max-width: 720px) {
+        #mute {
+          font-size: 11px;
+          margin-right: 7px;
+          padding: 6px;
+        }
+      }
     </style>
   </head>
   <body>
@@ -542,17 +573,18 @@
             Random
           </button>
         </div>
-        <div><label for="bots">AI opponents</label><output id="number" for="bots">5</output></div>
-        <input id="bots" type="range" min="2" max="8" value="5" />
+        <div><label for="bots">AI opponents</label><output id="number" for="bots">8</output></div>
+        <input id="bots" type="range" min="2" max="8" value="8" />
         <div>
           <label for="difficulty">Difficulty</label>
           <select id="difficulty">
             <option>Easy</option>
-            <option selected>Medium</option>
+            <option>Medium</option>
             <option>Hard</option>
-            <option>Impossible</option>
+            <option selected>Impossible</option>
           </select>
         </div>
+        <button id="toggleMusic" type="button">Turn off music</button>
         <p>
           <b>WASD</b> or arrows to drive · <b>Shift</b> to boost<br /><b>Space</b> to drift · <b>R</b> to
           reset · <b>Esc</b> to pause
@@ -593,6 +625,7 @@
             <path d="M5 36h47M13 41h31" stroke-linecap="round" /></svg
           >Lago Verde
         </div>
+        <button id="mute" aria-pressed="false" title="Toggle sound (M)">Sound on</button>
         <button id="pause" aria-label="Pause" title="Pause (Esc)"></button>
       </header>
       <footer>
@@ -614,6 +647,24 @@
       <article role="dialog" aria-modal="true" aria-labelledby="paused">
         <small id="track"></small>
         <h1 id="paused">Race paused</h1>
+        <div>
+          <label for="pausedSong">Soundtrack</label
+          ><select id="pausedSong">
+            <option value="Aaja">Aaja Ve Aaja</option>
+            <option>Afterglow</option>
+            <option>Highline</option>
+            <option value="">Music off</option>
+          </select>
+        </div>
+        <div>
+          <label for="effects">Driving sounds</label
+          ><input type="range" id="effects" value="65" min="0" max="100" />
+        </div>
+        <div>
+          <label for="music">Music volume</label
+          ><input type="range" id="music" value="100" min="0" max="100" />
+        </div>
+        <div>Toggle sound / next song <kbd>M / N</kbd></div>
         <div>Accelerate <kbd>W &nbsp; / &nbsp; ↑</kbd></div>
         <div>Brake · press again to reverse <kbd>S &nbsp; / &nbsp; ↓</kbd></div>
         <div>Steer <kbd>A D &nbsp; / &nbsp; ← →</kbd></div>

@@ -1,9 +1,11 @@
 import fs from 'node:fs'
 import { build } from 'esbuild'
 const license = fs.readFileSync('node_modules/three/LICENSE', 'utf8')
+const stradaLicense = fs.readFileSync('src/strada/LICENSE', 'utf8')
 const js = await build({
   entryPoints: ['src/main.js'],
   bundle: true,
+  loader: { '.mp3': 'dataurl' },
   write: false,
   format: 'iife',
   minify: true,
@@ -18,6 +20,8 @@ fs.writeFileSync(
       () =>
         '<!-- ' +
         license +
+        '\nStrada audio · https://github.com/Leonxlnx/Strada\n' +
+        stradaLicense +
         ' -->\n<script>' +
         js.outputFiles[0].text.replace(/<\/script/gi, '<\\/script') +
         '</script>',

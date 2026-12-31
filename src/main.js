@@ -1,3 +1,4 @@
+import { RaceAudio } from './audio.js'
 import { tireTrails } from './tires.js'
 import * as T from 'three'
 import { lake } from './water.js'
@@ -22,11 +23,13 @@ function start() {
   const randomize = () => (el('seed').value = String(Math.floor(Math.random() * 1e9)))
   const initial = randomize()
   configure(initial)
-  const race = new Race(5)
+  const selectedRace = () => new Race(Number(el('bots').value), el('difficulty').value)
+  const race = selectedRace()
   const scene = new T.Scene(),
     chase = new Chase(),
     car = supercar()
-  const ui = controls(canvas, chase, race)
+  const audio = new RaceAudio()
+  const ui = controls(canvas, chase, race, audio)
   ui.setActive(false)
   const opponents = colors.map((color) => supercar(color))
   scene.add(...opponents)
@@ -63,7 +66,7 @@ function start() {
   chase.tilt = 0.1
   el('bots').oninput = () => {
     el('number').value = el('bots').value
-    Object.assign(race, new Race(Number(el('bots').value), el('difficulty').value))
+    Object.assign(race, selectedRace())
     redraw = true
   }
   el('random').onclick = randomize
@@ -93,7 +96,7 @@ function start() {
     if (!el('board').hidden) results()
   }
   function begin() {
-    Object.assign(race, new Race(Number(el('bots').value), el('difficulty').value))
+    Object.assign(race, selectedRace())
     mode = 'race'
     el('results').hidden = true
     el('board').hidden = el('actions').hidden = true
@@ -104,6 +107,7 @@ function start() {
     chase.orbit = chase.tilt = chase.pull = 0
     chase.yaw = null
     ui.setActive(true)
+    audio.start()
     then = 0
     redraw = true
   }
@@ -172,6 +176,7 @@ function start() {
     const dt = mode === 'menu' || ui.paused ? 0 : Math.max(0.001, Math.min(elapsed, 0.1))
     for (let remaining = dt; remaining > 0; remaining -= 1 / 120)
       race.step(Math.min(remaining, 1 / 120), ui.keys)
+    audio.update(race, ui.keys, chase.pan, dt)
     const f = driver.pose(car)
     opponents.forEach((model, i) => {
       const rival = race.cars[i + 1]

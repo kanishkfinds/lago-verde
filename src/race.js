@@ -104,6 +104,7 @@ export function collide(a, b) {
     [a, A, -1],
     [b, B, 1],
   ]) {
+    c.impact = Math.max(c.impact, impulse)
     const side = normal.dot(o.road.right) * sign
     const limit = edge - o.extent(o.road.right)
     c.d += normal.dot(o.road.f) * sign * (depth + 0.002) * 0.5
@@ -207,6 +208,7 @@ export class Race {
         think: 0,
         stuck: 0,
         push: 0,
+        impact: 0,
         vertical: 0,
       })
     })

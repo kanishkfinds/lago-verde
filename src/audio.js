@@ -1,0 +1,134 @@
+import aaja from '../Aaja Ve aaja Lutt le gaya (From Dhurandhar ) song .mp3?inline'
+import afterglow from './strada/Afterglow.mp3?inline'
+import highline from './strada/Highline.mp3?inline'
+import { Motor } from './strada/motor.js'
+import { makeContacts } from './strada/sonic-foley.js'
+import { SoundState, randomTrack } from './sound-state.js'
+
+const tracks = { Aaja: aaja, Afterglow: afterglow, Highline: highline }
+const titles = Object.keys(tracks)
+const el = (id) => document.getElementById(id)
+export class RaceAudio {
+  muted = false
+  paused = false
+  constructor() {
+    this.song = el('pausedSong')
+    const toggleMusic = el('toggleMusic')
+    toggleMusic.onclick = () => {
+      this.song.value = this.song.value ? '' : randomTrack(titles)
+      toggleMusic.textContent = this.song.value ? 'Turn off music' : 'Turn on music'
+      this.playTrack()
+    }
+    this.song.onchange = () => this.playTrack()
+    el('mute').onclick = () => this.toggle()
+    el('music').oninput = el('effects').oninput = () => this.mix()
+    window.addEventListener('keydown', (e) => {
+      if (!this.ac || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
+      if (e.code === 'KeyM') this.toggle()
+      if (e.code === 'KeyN') this.next()
+    })
+  }
+  start() {
+    if (this.song.value) this.song.value = randomTrack(titles, this.current)
+    this.state = new SoundState()
+    this.last = {}
+    this.paused = false
+    if (!this.ac) {
+      const Context = window.AudioContext || window.webkitAudioContext
+      if (!Context) return
+      try {
+        const ac = (this.ac = new Context({ latencyHint: 'interactive' }))
+        this.master = ac.createGain()
+        this.master.connect(ac.destination)
+        this.fx = ac.createGain()
+        this.score = ac.createGain()
+        this.fx.connect(this.master)
+        this.score.connect(this.master)
+        this.motor = new Motor(ac, this.fx)
+        this.contacts = makeContacts(ac)
+        this.player = new Audio()
+        ac.createMediaElementSource(this.player).connect(this.score)
+        this.player.onended = () => this.next()
+      } catch (error) {
+        console.warn('Game audio unavailable', error)
+        this.ac?.close()
+        this.ac = null
+        return
+      }
+    }
+    this.mix()
+  }
+  next() {
+    this.song.value = randomTrack(titles, this.current)
+    this.playTrack()
+  }
+  playTrack() {
+    if (!this.ac) return
+    if (!this.song.value) {
+      this.player.pause()
+      return
+    }
+    if (this.current !== this.song.value) {
+      this.current = this.song.value
+      this.player.src = tracks[this.current]
+    }
+    if (!this.muted && !this.paused && this.player.paused) this.player.play().catch(() => {})
+  }
+  pause(value) {
+    this.paused = value
+    this.mix()
+  }
+  toggle() {
+    this.muted = !this.muted
+    el('mute').textContent = this.muted ? 'Sound off' : 'Sound on'
+    el('mute').setAttribute('aria-pressed', String(this.muted))
+    this.mix()
+  }
+  mix() {
+    const ac = this.ac
+    if (!ac) return
+    this.master.gain.value = this.muted ? 0 : 0.8
+    this.fx.gain.setTargetAtTime(el('effects').value / 100, ac.currentTime, 0.025)
+    this.score.gain.setTargetAtTime(el('music').value / 100, ac.currentTime, 0.025)
+    if (this.paused || this.muted) {
+      this.player.pause()
+      ac.suspend().catch(() => {})
+    } else {
+      ac.resume().catch(() => {})
+      this.playTrack()
+    }
+  }
+  cue(name, volume, rate = 1) {
+    const node = this.ac.createBufferSource(),
+      gain = this.ac.createGain()
+    node.buffer = this.contacts[name]
+    node.playbackRate.value = rate
+    gain.gain.value = volume
+    node.connect(gain).connect(this.fx)
+    node.start()
+  }
+  update(race, keys, pan, dt) {
+    if (!this.ac || this.paused || !dt) return
+    const c = race.player,
+      last = this.last,
+      impact = c.impact
+    c.impact = 0
+    if (this.muted) return
+    const packet = this.state.update(race, keys, pan, dt)
+    this.motor.set(packet)
+    if (impact > 1) this.cue('fold', Math.min(0.7, impact * 0.05))
+    if (c.contact && !last.contact) this.cue('rail', Math.min(0.6, Math.abs(c.speed) * 0.013))
+    if (c.slow && !last.slow) this.cue('joint', 0.55, 0.7)
+    if ((c.boosting || c.rampBoost) && !last.boost) this.cue('actuator', 0.35)
+    if (c.rampBoost && !last.ramp) this.cue('engage', 0.5)
+    if (last.airborne && !c.height) this.cue('thud', 0.52)
+    if (this.state.shift === 1) this.cue('lever', 0.17)
+    this.last = {
+      contact: c.contact,
+      slow: c.slow,
+      boost: c.boosting || c.rampBoost,
+      ramp: c.rampBoost,
+      airborne: c.height > 0 && !c.onRamp,
+    }
+  }
+}

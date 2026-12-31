@@ -1,6 +1,6 @@
 import { finish } from './road.js'
 const el = (id) => document.getElementById(id)
-export function controls(canvas, chase, race) {
+export function controls(canvas, chase, race, audio) {
   const keys = new Set(),
     overlay = el('overlay')
   const bindings = [
@@ -34,6 +34,7 @@ export function controls(canvas, chase, race) {
   function pause(value) {
     if (!active) return
     paused = value
+    audio?.pause(value)
     keys.clear()
     release()
     overlay.hidden = !paused
