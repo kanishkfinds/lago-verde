@@ -13,13 +13,26 @@ export class RaceAudio {
   paused = false
   constructor() {
     this.song = el('pausedSong')
+    this.song.value = 'Aaja'
+    this.player = new Audio()
+    this.player.onended = () => this.next()
+    // Music owns its own lifetime. Race resets only reset vehicle sounds.
+    this.playTrack()
+    const unlock = () => {
+      if (!this.player.paused) return
+      this.playTrack()
+    }
+    for (const event of ['pointerup', 'touchend', 'keydown', 'click']) {
+      window.addEventListener(event, unlock, { capture: true })
+    }
+    document.addEventListener('visibilitychange', () => this.mix())
     const toggleMusic = el('toggleMusic')
     toggleMusic.onclick = () => {
-      this.song.value = this.song.value ? '' : randomTrack(titles)
-      toggleMusic.textContent = this.song.value ? 'Turn off music' : 'Turn on music'
+      this.song.value = this.song.value ? '' : this.current || 'Aaja'
       this.playTrack()
     }
     this.song.onchange = () => this.playTrack()
+    el('musicHint').onclick = () => this.playTrack()
     el('mute').onclick = () => this.toggle()
     el('music').oninput = el('effects').oninput = () => this.mix()
     window.addEventListener('keydown', (e) => {
@@ -29,7 +42,6 @@ export class RaceAudio {
     })
   }
   start() {
-    if (this.song.value) this.song.value = randomTrack(titles, this.current)
     this.state = new SoundState()
     this.last = {}
     this.paused = false
@@ -41,14 +53,9 @@ export class RaceAudio {
         this.master = ac.createGain()
         this.master.connect(ac.destination)
         this.fx = ac.createGain()
-        this.score = ac.createGain()
         this.fx.connect(this.master)
-        this.score.connect(this.master)
         this.motor = new Motor(ac, this.fx)
         this.contacts = makeContacts(ac)
-        this.player = new Audio()
-        ac.createMediaElementSource(this.player).connect(this.score)
-        this.player.onended = () => this.next()
       } catch (error) {
         console.warn('Game audio unavailable', error)
         this.ac?.close()
@@ -63,8 +70,9 @@ export class RaceAudio {
     this.playTrack()
   }
   playTrack() {
-    if (!this.ac) return
-    if (!this.song.value) {
+    el('toggleMusic').textContent = this.song.value ? 'Turn off music' : 'Turn on music'
+    if (!this.song.value || this.muted || document.hidden) {
+      el('musicHint').hidden = true
       this.player.pause()
       return
     }
@@ -72,7 +80,16 @@ export class RaceAudio {
       this.current = this.song.value
       this.player.src = tracks[this.current]
     }
-    if (!this.muted && !this.paused && this.player.paused) this.player.play().catch(() => {})
+    if (this.player.paused) {
+      this.player
+        .play()
+        .then(() => {
+          el('musicHint').hidden = true
+        })
+        .catch((error) => {
+          if (error.name === 'NotAllowedError') el('musicHint').hidden = false
+        })
+    }
   }
   pause(value) {
     this.paused = value
@@ -85,17 +102,16 @@ export class RaceAudio {
     this.mix()
   }
   mix() {
+    this.player.volume = el('music').value / 100
+    this.playTrack()
     const ac = this.ac
     if (!ac) return
     this.master.gain.value = this.muted ? 0 : 0.8
     this.fx.gain.setTargetAtTime(el('effects').value / 100, ac.currentTime, 0.025)
-    this.score.gain.setTargetAtTime(el('music').value / 100, ac.currentTime, 0.025)
-    if (this.paused || this.muted) {
-      this.player.pause()
+    if (this.paused || this.muted || document.hidden) {
       ac.suspend().catch(() => {})
     } else {
       ac.resume().catch(() => {})
-      this.playTrack()
     }
   }
   cue(name, volume, rate = 1) {

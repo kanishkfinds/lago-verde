@@ -9,7 +9,7 @@ function texture(draw) {
   draw(canvas.getContext('2d'))
   const map = new T.CanvasTexture(canvas)
   map.colorSpace = T.SRGBColorSpace
-  map.anisotropy = 4
+  map.anisotropy = 16
   return map
 }
 const ink = '#142322',
@@ -128,8 +128,19 @@ export function course(scene) {
     return { mesh, d }
   })
   const features = [...jumps, ...strips]
-  return (distance) => {
+  const update = (distance) => {
     gate.visible = Math.abs(distance - finish) < 450
     for (const { mesh, d } of features) mesh.visible = Math.abs(distance - d) < 450
   }
+  update.dispose = () => {
+    for (const object of [gate, ...features.map((feature) => feature.mesh)]) {
+      scene.remove(object)
+      object.traverse((child) => child.geometry?.dispose())
+    }
+    for (const material of [dark, stripe, sign, deck, red]) {
+      material.map?.dispose()
+      material.dispose()
+    }
+  }
+  return update
 }

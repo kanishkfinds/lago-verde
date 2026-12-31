@@ -87,7 +87,10 @@ void main(){
   #include <colorspace_fragment>
 }`
 export function effects(renderer) {
-  const target = new T.WebGLRenderTarget(1, 1, { depthTexture: new T.DepthTexture(1, 1), samples: 0 })
+  const target = new T.WebGLRenderTarget(1, 1, {
+    depthTexture: new T.DepthTexture(1, 1),
+    samples: Math.min(4, renderer.capabilities.maxSamples),
+  })
   const screen = new T.Scene(),
     ortho = new T.OrthographicCamera(-1, 1, 1, -1, 0, 2)
   const uniforms = {

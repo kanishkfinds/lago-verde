@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <title>Lago Verde • Lakeside Race</title>
     <style>
       :root {
@@ -560,6 +560,281 @@
           padding: 6px;
         }
       }
+      #pad,
+      .phoneHelp {
+        display: none;
+      }
+      #musicHint {
+        width: 100%;
+        margin-top: 9px;
+        background: var(--paper);
+      }
+      #hud,
+      #hud * {
+        -webkit-touch-callout: none;
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      @media (any-pointer: coarse) {
+        #guide,
+        .desktopHelp,
+        #setup .desktopHelp {
+          display: none;
+        }
+        .phoneHelp {
+          display: block;
+          font-size: 13px;
+          line-height: 1.45;
+        }
+        #pad {
+          --key: clamp(50px, min(8vw, 15vh), 76px);
+          display: flex;
+          position: absolute;
+          bottom: max(16px, env(safe-area-inset-bottom));
+          left: max(14px, env(safe-area-inset-left));
+          right: max(14px, env(safe-area-inset-right));
+          justify-content: space-between;
+          align-items: flex-end;
+          touch-action: none;
+        }
+        #pad button {
+          touch-action: none;
+          -webkit-appearance: none;
+          appearance: none;
+          color: #fff;
+          background: linear-gradient(#35414ccd, #111724cf);
+          border: 2px solid #ffffffa6;
+          box-shadow:
+            0 3px 0 #080e19ab,
+            inset 0 1px 3px #fff4;
+          text-shadow: 0 1px 3px #000;
+          opacity: 0.88;
+          padding: 0;
+          display: grid;
+          place-content: center;
+          text-transform: uppercase;
+          font: bold 10px Arial;
+        }
+        #pad button.held {
+          opacity: 1;
+          background: #243746ed;
+          border-color: var(--gold);
+          transform: scale(0.94);
+        }
+        .steering {
+          display: grid;
+          grid-template-columns: repeat(2, calc(var(--key) * 1.18));
+          gap: 9px;
+          padding-bottom: calc(var(--key) * 0.22);
+        }
+        #pad .steering button {
+          height: calc(var(--key) * 1.14);
+          border-radius: 20%;
+          font-size: 24px;
+        }
+        #pad .steering button:first-child {
+          grid-column: 1 / 3;
+          justify-self: center;
+          width: 78px;
+          height: 42px;
+          border-radius: 22px;
+          font-size: 11px;
+          letter-spacing: 1px;
+        }
+        .face {
+          position: relative;
+          width: calc(var(--key) * 2.6);
+          height: calc(var(--key) * 2.6);
+        }
+        .face button {
+          position: absolute;
+          width: var(--key);
+          height: var(--key);
+          border-radius: 50%;
+        }
+        .face span {
+          pointer-events: none;
+          font: bold calc(var(--key) * 0.52)/0.94 Arial;
+        }
+        .face button:nth-child(1) {
+          left: 30.77%;
+          top: 0;
+        }
+        .face button:nth-child(1) span {
+          color: #61ffbf;
+        }
+        .face button:nth-child(2) {
+          left: 0;
+          top: 30.77%;
+        }
+        .face button:nth-child(2) span {
+          color: #ff9de6;
+        }
+        .face button:nth-child(3) {
+          right: 0;
+          top: 30.77%;
+        }
+        .face button:nth-child(3) span {
+          color: #ff817e;
+        }
+        .face button:nth-child(4) {
+          left: 30.77%;
+          bottom: 0;
+        }
+        .face button:nth-child(4) span {
+          color: #8ccaff;
+        }
+        header {
+          left: max(14px, env(safe-area-inset-left));
+          right: max(14px, env(safe-area-inset-right));
+          top: max(10px, env(safe-area-inset-top));
+        }
+        footer {
+          bottom: auto;
+          top: max(62px, calc(env(safe-area-inset-top) + 52px));
+          align-items: flex-start;
+          left: max(14px, env(safe-area-inset-left));
+          right: max(14px, env(safe-area-inset-right));
+        }
+        #clock {
+          top: max(12px, env(safe-area-inset-top));
+          font-size: 15px;
+        }
+        #trip {
+          gap: 8px;
+          font-size: 17px;
+        }
+        #trip small,
+        #dial small {
+          font-size: 9px;
+          letter-spacing: 1px;
+          margin: 3px 0;
+        }
+        #trip div + div {
+          padding-left: 8px;
+        }
+        #speed {
+          font-size: 30px;
+        }
+        #revs {
+          margin-top: 3px;
+          width: 100px;
+        }
+        #winner {
+          top: 17%;
+          font-size: clamp(21px, 3.7vw, 40px);
+        }
+        #actions {
+          bottom: max(10px, env(safe-area-inset-bottom));
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 5px;
+        }
+        #actions button {
+          padding: 8px;
+          font-size: 12px;
+        }
+        #board {
+          left: 50%;
+          transform: translate(-50%, -50%);
+          max-height: 47vh;
+        }
+        #count {
+          font-size: 60px;
+          z-index: 2;
+        }
+        footer {
+          text-shadow:
+            0 1px 3px #101b20,
+            0 0 6px #101b20;
+        }
+        #trip,
+        #dial {
+          background: #101b2066;
+          padding: 4px 8px 7px;
+          border-radius: 6px;
+        }
+        #effect {
+          bottom: 37%;
+        }
+        #effect {
+          bottom: 30%;
+          font-size: 17px;
+        }
+        #resume {
+          position: sticky;
+          bottom: 0;
+        }
+      }
+      @media (any-pointer: coarse) and (max-width: 560px) {
+        #pad {
+          --key: clamp(49px, 14vw, 68px);
+          bottom: max(26px, env(safe-area-inset-bottom));
+        }
+        #brand {
+          font-size: 0;
+          gap: 0;
+        }
+        #clock {
+          left: 34%;
+        }
+        #winner {
+          top: 21%;
+        }
+        #actions {
+          bottom: calc(44px + 37vw);
+        }
+        #board {
+          max-height: 31vh;
+          top: 43%;
+        }
+      }
+      @media (any-pointer: coarse) and (orientation: landscape) and (max-height: 540px) {
+        #setup {
+          justify-items: center;
+          padding: 0;
+        }
+        #setup article {
+          width: min(540px, 92vw);
+          padding: 12px 20px;
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 8px 20px;
+          align-items: center;
+        }
+        #setup small,
+        #setup label[for='seed'] {
+          display: none;
+        }
+        #setup h1 {
+          font-size: 26px;
+          margin: 0;
+        }
+        #setup article > * {
+          margin: 0;
+          min-width: 0;
+        }
+        #setup p {
+          font-size: 12px;
+          line-height: 1.35;
+        }
+        #setup .action {
+          padding: 10px;
+        }
+        #setup #start {
+          grid-column: 2;
+          grid-row: 4;
+        }
+        #setup .phoneHelp {
+          grid-column: 1;
+          grid-row: 4;
+        }
+        #setup #musicHint {
+          grid-row: 5;
+          grid-column: 1/3;
+        }
+      }
     </style>
   </head>
   <body>
@@ -585,11 +860,15 @@
           </select>
         </div>
         <button id="toggleMusic" type="button">Turn off music</button>
-        <p>
+        <p class="phoneHelp">
+          Steer on the left. Hold × to accelerate or △ to boost. Use ○ to brake and □ to drift.
+        </p>
+        <p class="desktopHelp">
           <b>WASD</b> or arrows to drive · <b>Shift</b> to boost<br /><b>Space</b> to drift · <b>R</b> to
           reset · <b>Esc</b> to pause
         </p>
         <button id="start" class="action">Start race →</button>
+        <button type="button" id="musicHint" hidden>Tap to start music</button>
       </article>
     </form>
     <div id="hud" hidden>
@@ -638,6 +917,19 @@
           <div id="revs"><div id="bar"></div></div>
         </div>
       </footer>
+      <div id="pad" role="group" aria-label="Driving controls">
+        <div class="steering">
+          <button type="button" data-drive="KeyR" aria-label="Reset on road">Reset</button>
+          <button type="button" data-drive="KeyA" aria-label="Steer left">◀</button>
+          <button type="button" data-drive="KeyD" aria-label="Steer right">▶</button>
+        </div>
+        <div class="face">
+          <button type="button" data-drive="KeyW ShiftLeft" aria-label="Boost"><span>△</span>Boost</button>
+          <button type="button" data-drive="Space" aria-label="Handbrake"><span>□</span>Drift</button>
+          <button type="button" data-drive="KeyS" aria-label="Brake or reverse"><span>○</span>Brake</button>
+          <button type="button" data-drive="KeyW" aria-label="Accelerate"><span>×</span>Gas</button>
+        </div>
+      </div>
       <div id="guide">
         <span><kbd>W</kbd> Accelerate</span><span><kbd>A</kbd><kbd>D</kbd> Steer</span
         ><span>Click to look around</span>
@@ -664,19 +956,22 @@
           <label for="music">Music volume</label
           ><input type="range" id="music" value="100" min="0" max="100" />
         </div>
-        <div>Toggle sound / next song <kbd>M / N</kbd></div>
-        <div>Accelerate <kbd>W &nbsp; / &nbsp; ↑</kbd></div>
-        <div>Brake · press again to reverse <kbd>S &nbsp; / &nbsp; ↓</kbd></div>
-        <div>Steer <kbd>A D &nbsp; / &nbsp; ← →</kbd></div>
-        <div>Boost while accelerating <kbd>Shift</kbd></div>
+        <p class="phoneHelp">
+          Hold × for gas, △ for boost, □ to drift or ○ to brake. Release and hold ○ again to reverse.
+        </p>
+        <div class="desktopHelp">Toggle sound / next song <kbd>M / N</kbd></div>
+        <div class="desktopHelp">Accelerate <kbd>W &nbsp; / &nbsp; ↑</kbd></div>
+        <div class="desktopHelp">Brake · press again to reverse <kbd>S &nbsp; / &nbsp; ↓</kbd></div>
+        <div class="desktopHelp">Steer <kbd>A D &nbsp; / &nbsp; ← →</kbd></div>
+        <div class="desktopHelp">Boost while accelerating <kbd>Shift</kbd></div>
         <div>Yellow ramps <b>Boost at takeoff</b></div>
         <div>Red stripes <b>Slow down</b></div>
-        <div>Handbrake <kbd>Space</kbd></div>
-        <div>Drift while steering <kbd>W + Space + A/D</kbd></div>
-        <div>Reset on road <kbd>R</kbd></div>
-        <div>Toggle free look <kbd>Left-click</kbd></div>
-        <div>Release mouse <kbd>Esc</kbd></div>
-        <div>Pause or resume <kbd>Esc</kbd></div>
+        <div class="desktopHelp">Handbrake <kbd>Space</kbd></div>
+        <div class="desktopHelp">Drift while steering <kbd>W + Space + A/D</kbd></div>
+        <div class="desktopHelp">Reset on road <kbd>R</kbd></div>
+        <div class="desktopHelp">Toggle free look <kbd>Left-click</kbd></div>
+        <div class="desktopHelp">Release mouse <kbd>Esc</kbd></div>
+        <div class="desktopHelp">Pause or resume <kbd>Esc</kbd></div>
         <button id="resume">Resume race</button><button id="settings">Race setup</button>
       </article>
     </div>

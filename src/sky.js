@@ -85,7 +85,7 @@ export function sky(scene) {
   scene.fog = new T.Fog(0xc7e1de, 74, 410)
   const sun = new T.DirectionalLight(0xffedc6, 2.02)
   sun.castShadow = true
-  sun.shadow.mapSize.set(1536, 1536)
+  sun.shadow.mapSize.set(2048, 2048)
   Object.assign(sun.shadow.camera, { near: 1, far: 158, left: -37, right: 37, top: 37, bottom: -37 })
   sun.shadow.normalBias = 0.039
   sun.shadow.bias = -0.00019

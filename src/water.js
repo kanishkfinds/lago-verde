@@ -3,8 +3,8 @@ import { Reflector } from 'three/addons/objects/Reflector.js'
 import { sunDirection } from './sky.js'
 export function lake() {
   const mirror = new Reflector(new T.PlaneGeometry(3650, 3650), {
-    textureWidth: 512,
-    textureHeight: 288,
+    textureWidth: 1024,
+    textureHeight: 576,
     multisample: 0,
     shader: {
       uniforms: {

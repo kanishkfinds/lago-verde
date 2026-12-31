@@ -14,6 +14,7 @@ import { course } from './course.js'
 import { controls, clock, finishMessage } from './ui.js'
 
 function start() {
+  const audio = new RaceAudio()
   const renderer = new T.WebGLRenderer({ powerPreference: 'high-performance' })
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = T.PCFSoftShadowMap
@@ -21,14 +22,13 @@ function start() {
   document.body.append(canvas)
   const el = (id) => document.getElementById(id)
   const randomize = () => (el('seed').value = String(Math.floor(Math.random() * 1e9)))
-  const initial = randomize()
-  configure(initial)
+  let currentSeed = randomize()
+  configure(currentSeed)
   const selectedRace = () => new Race(Number(el('bots').value), el('difficulty').value)
   const race = selectedRace()
   const scene = new T.Scene(),
     chase = new Chase(),
     car = supercar()
-  const audio = new RaceAudio()
   const ui = controls(canvas, chase, race, audio)
   ui.setActive(false)
   const opponents = colors.map((color) => supercar(color))
@@ -70,11 +70,26 @@ function start() {
     redraw = true
   }
   el('random').onclick = randomize
-  el('settings').onclick = el('new').onclick = () => location.reload()
+  el('settings').onclick = el('new').onclick = () => {
+    mode = 'menu'
+    ui.setActive(false)
+    audio.pause(true)
+    updateCourse?.dispose()
+    updateCourse = null
+    el('setup').hidden = false
+    randomize()
+    Object.assign(race, selectedRace())
+    chase.pan = chase.tilt = chase.pull = 0
+    chase.overhead = false
+    chase.yaw = null
+    chase.orbit = -0.48
+    redraw = true
+  }
   el('setup').onsubmit = (e) => {
     e.preventDefault()
     const value = el('seed').value.trim() || randomize()
-    if (value !== initial) {
+    if (value !== currentSeed) {
+      currentSeed = value
       configure(value)
       world.clear()
     }
@@ -135,11 +150,12 @@ function start() {
     time = pollen(scene)
   scene.add(car, water)
   const tires = tireTrails(scene)
-  let quality = 1,
-    redraw = true
+  let redraw = true
   function resize() {
-    const scale =
-      quality * Math.min(Math.max(1, devicePixelRatio), 1.6, Math.sqrt(2400000 / (innerWidth * innerHeight)))
+    // Never lower quality based on frame rate. Respect WebGL's hard size limits.
+    const gl = renderer.getContext()
+    const limit = Math.min(renderer.capabilities.maxTextureSize, gl.getParameter(gl.MAX_RENDERBUFFER_SIZE))
+    const scale = Math.min(Math.max(1, devicePixelRatio), limit / Math.max(innerWidth, innerHeight))
     const w = Math.round(innerWidth * scale),
       h = Math.round(innerHeight * scale)
     renderer.setSize(w, h, false)
@@ -152,7 +168,6 @@ function start() {
   resize()
   window.addEventListener('resize', resize)
   let then = 0,
-    average = 0.016,
     frames = 0
   renderer.setAnimationLoop((now) => {
     const elapsed = then ? (now - then) * 0.001 : 0.016
@@ -214,19 +229,7 @@ function start() {
       document.getElementById('loading').hidden = true
       redraw = false
     }
-    // Adapt resolution slowly, leaving all lighting and material effects on.
-    average += 0.04 * (Math.min(0.1, elapsed) - average)
-    if (++frames % 140 === 0) {
-      const next = T.MathUtils.clamp(
-        quality + (average > 0.026 ? -0.12 : average < 0.0175 ? 0.06 : 0),
-        0.58,
-        1,
-      )
-      if (next !== quality) {
-        quality = next
-        resize()
-      }
-    }
+    frames++
   })
 }
 try {

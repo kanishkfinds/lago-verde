@@ -49,7 +49,7 @@ function maps(mode) {
     tex.magFilter = T.LinearFilter
     tex.generateMipmaps = true
     tex.minFilter = T.LinearMipmapLinearFilter
-    tex.anisotropy = 4
+    tex.anisotropy = 16
     tex.needsUpdate = true
     return tex
   })

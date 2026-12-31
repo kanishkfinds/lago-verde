@@ -14,7 +14,11 @@ Hold Shift while accelerating for up to four seconds of boost, then release Shif
 
 ## Controls
 
-Use a desktop browser with WebGL 2 and hardware acceleration. Hold **W** to accelerate and tap **A** or **D** to steer. When you let go, the wheels straighten and the car holds its heading. You steer through every bend.
+Use a browser with WebGL 2 and hardware acceleration.
+
+On phones, steer with the left arrows. Hold × to accelerate, △ to accelerate with boost, ○ to brake or □ to use the handbrake. Release ○ at a stop and press again to reverse. Hold multiple buttons at once to steer while accelerating or drifting. Tap Reset to recover.
+
+On a keyboard, hold **W** to accelerate and tap **A** or **D** to steer. When you let go, the wheels straighten and the car holds its heading. You steer through every bend.
 
 | Input | Action |
 | --- | --- |
@@ -31,7 +35,7 @@ Use a desktop browser with WebGL 2 and hardware acceleration. Hold **W** to acce
 
 ## Sound
 
-Start a race to enable audio. Use Turn off music before racing to keep only the driving sounds. Each race, replay and song ending picks a random track without repeating the current song. The pause menu lets you choose Aaja Ve Aaja, Afterglow, Highline or Music off. Press **M** for mute and **N** for a different random song. Adjust driving sounds and music separately under **Esc**. The standalone build embeds the songs and the real-time sound engine for offline play.
+Aaja Ve Aaja starts on the opening screen. If your browser blocks autoplay, tap to start music or interact with the menu. Music continues through pauses, replays and track changes. When a song ends, the game picks a different song at random. Use Turn off music for driving sounds only. Press **M** to mute or **N** to skip, or choose a song in the pause menu. Adjust driving sounds and music separately under **Esc**. The standalone build embeds the songs and the real-time sound engine for offline play.
 
 The engine, road, traffic and contact synthesizers, Afterglow and Highline come from [Strada](https://github.com/Leonxlnx/Strada/tree/49c6e860c5370dbeac152e8b1a59f57cb88c219a) by Leonxlnx and Strada contributors. See the [MIT notice](src/strada/LICENSE). Lago Verde maps its own car physics into the synth and adapts Strada’s audio playback code. The separately supplied Aaja Ve Aaja MP3 is outside that license.
 
@@ -57,6 +61,6 @@ GitHub Pages serves the `docs` folder on the `main` branch. Rebuild before commi
 
 ## Rendering
 
-The game uses Three.js, custom vehicle geometry, a Catmull–Rom path, instanced plants, a procedurally generated high-dynamic-range sky and a planar lake reflector. Screen-space effects add contact shading, ink edges, light scattering and velocity-based blur. Adaptive resolution adjusts after sampling frame times. WebGL driver and browser performance depend on the host.
+The game uses Three.js, custom vehicle geometry, a Catmull–Rom path, instanced plants, a procedurally generated high-dynamic-range sky and a planar lake reflector. Screen-space effects add contact shading, ink edges, light scattering and velocity-based blur. Rendering stays at native display resolution within WebGL size limits, with up to 4× multisample antialiasing, 2048 px shadows and 1024 × 576 reflections. Slower devices can experience lower frame rates. WebGL driver and browser performance depend on the host.
 
 Three.js is MIT licensed. Its notice is included in the offline build.

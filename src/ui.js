@@ -1,3 +1,4 @@
+import { gamepad } from './gamepad.js'
 import { finish } from './road.js'
 const el = (id) => document.getElementById(id)
 export function controls(canvas, chase, race, audio) {
@@ -20,6 +21,13 @@ export function controls(canvas, chase, race, audio) {
   let active = true
   let lockPending = false
   let hintUntil = 0
+  function reset() {
+    race.recover()
+    chase.yaw = null
+    chase.orbit = chase.tilt = 0
+  }
+  const keyboard = new Set()
+  const pad = gamepad(el('pad'), keys, keyboard, () => active && !paused, reset)
   function release() {
     chase.freeLook = false
     if (document.pointerLockElement === canvas) document.exitPointerLock()
@@ -35,7 +43,7 @@ export function controls(canvas, chase, race, audio) {
     if (!active) return
     paused = value
     audio?.pause(value)
-    keys.clear()
+    pad.clear()
     release()
     overlay.hidden = !paused
     el('hud').hidden = paused
@@ -52,15 +60,17 @@ export function controls(canvas, chase, race, audio) {
       return
     }
     if (!paused && e.code === 'KeyR' && !e.repeat) {
-      race.recover()
-      chase.yaw = null
-      chase.orbit = chase.tilt = 0
+      reset()
     }
     if (paused || !bindings.includes(e.code)) return
     e.preventDefault()
-    keys.add(e.code)
+    keyboard.add(e.code)
+    pad.refresh()
   })
-  window.addEventListener('keyup', (e) => keys.delete(e.code))
+  window.addEventListener('keyup', (e) => {
+    keyboard.delete(e.code)
+    pad.refresh()
+  })
   window.addEventListener('blur', () => pause(true))
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) pause(true)
@@ -68,6 +78,7 @@ export function controls(canvas, chase, race, audio) {
   // Browser pointer lock hides the cursor and delivers relative motion even
   // past screen edges. Mouse buttons need not stay down while looking around.
   canvas.addEventListener('click', (e) => {
+    if (e.pointerType === 'touch' || e.sourceCapabilities?.firesTouchEvents) return
     if (chase.pan > 0 || chase.overhead || !active || paused || e.button !== 0 || lockPending) return
     if (document.pointerLockElement === canvas) return release()
     if (!canvas.requestPointerLock) return lockFailed()
@@ -106,7 +117,7 @@ export function controls(canvas, chase, race, audio) {
       active = value
       paused = false
       release()
-      keys.clear()
+      pad.clear()
       overlay.hidden = true
       el('hud').hidden = !active
     },
