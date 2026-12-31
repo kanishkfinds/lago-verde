@@ -1,3 +1,5 @@
+import { fullscreenButton, protectGameSurface } from './display.js'
+import { graphicsMenus, renderScale } from './graphics.js'
 import { RaceAudio } from './audio.js'
 import { tireTrails } from './tires.js'
 import * as T from 'three'
@@ -21,6 +23,8 @@ function start() {
   const canvas = renderer.domElement
   document.body.append(canvas)
   const el = (id) => document.getElementById(id)
+  fullscreenButton(document, el('fullscreen'), el('fullscreenNotice'))
+  protectGameSurface(canvas, el('hud'), el('pad'))
   const randomize = () => (el('seed').value = String(Math.floor(Math.random() * 1e9)))
   let currentSeed = randomize()
   configure(currentSeed)
@@ -150,22 +154,28 @@ function start() {
     time = pollen(scene)
   scene.add(car, water)
   const tires = tireTrails(scene)
+  let graphics
   let redraw = true
   function resize() {
-    // Never lower quality based on frame rate. Respect WebGL's hard size limits.
     const gl = renderer.getContext()
     const limit = Math.min(renderer.capabilities.maxTextureSize, gl.getParameter(gl.MAX_RENDERBUFFER_SIZE))
-    const scale = Math.min(Math.max(1, devicePixelRatio), limit / Math.max(innerWidth, innerHeight))
+    const scale = renderScale(graphics, devicePixelRatio, innerWidth, innerHeight, limit)
     const w = Math.round(innerWidth * scale),
       h = Math.round(innerHeight * scale)
     renderer.setSize(w, h, false)
-    post.resize(w, h)
+    post.resize(w, h, graphics.samples)
     chase.camera.aspect = innerWidth / innerHeight
     chase.camera.fov = Math.max(49, (2 * Math.atan(0.528 / chase.camera.aspect) * 180) / Math.PI)
     chase.camera.updateProjectionMatrix()
     redraw = true
   }
-  resize()
+  graphicsMenus([el('graphics'), el('pausedGraphics')], (preset) => {
+    graphics = preset
+    lights.shadow.mapSize.set(preset.shadow, preset.shadow)
+    lights.shadow.map?.setSize(preset.shadow, preset.shadow)
+    water.getRenderTarget().setSize(preset.reflection, (preset.reflection * 9) / 16)
+    resize()
+  })
   window.addEventListener('resize', resize)
   let then = 0,
     frames = 0
@@ -219,7 +229,7 @@ function start() {
     world.update(driver.d, chase.camera)
     water.position.set(car.position.x, 0, car.position.z)
     water.material.uniforms.time.value = time.value += dt
-    lights(car.position, f.f)
+    lights.update(car.position, f.f)
     const returning = !chase.freeLook && (Math.abs(chase.orbit) > 0.015 || Math.abs(chase.tilt) > 0.015)
     post.draw(scene, chase.camera, driver.speed, dt, chase.lookMoved || returning || redraw || chase.pan > 0)
     chase.lookMoved = false

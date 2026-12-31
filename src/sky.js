@@ -85,14 +85,14 @@ export function sky(scene) {
   scene.fog = new T.Fog(0xc7e1de, 74, 410)
   const sun = new T.DirectionalLight(0xffedc6, 2.02)
   sun.castShadow = true
-  sun.shadow.mapSize.set(2048, 2048)
   Object.assign(sun.shadow.camera, { near: 1, far: 158, left: -37, right: 37, top: 37, bottom: -37 })
   sun.shadow.normalBias = 0.039
   sun.shadow.bias = -0.00019
   scene.add(sun, sun.target, new T.HemisphereLight(0xfffaff, 0xbec5ac, 1.37))
-  return (p, f) => {
+  function update(p, f) {
     sun.target.position.copy(p).addScaledVector(f, 13)
     sun.position.copy(sun.target.position).addScaledVector(sunDirection, 62)
     sun.position.y += 48
   }
+  return { shadow: sun.shadow, update }
 }

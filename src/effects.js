@@ -89,7 +89,6 @@ void main(){
 export function effects(renderer) {
   const target = new T.WebGLRenderTarget(1, 1, {
     depthTexture: new T.DepthTexture(1, 1),
-    samples: Math.min(4, renderer.capabilities.maxSamples),
   })
   const screen = new T.Scene(),
     ortho = new T.OrthographicCamera(-1, 1, 1, -1, 0, 2)
@@ -117,7 +116,12 @@ export function effects(renderer) {
   )
   const prev = new T.Matrix4()
   return {
-    resize(w, h) {
+    resize(w, h, samples) {
+      const supported = Math.min(samples, renderer.capabilities.maxSamples)
+      if (target.samples !== supported) {
+        target.dispose()
+        target.samples = supported
+      }
       target.setSize(w, h)
       uniforms.pixel.value.set(1 / w, 1 / h)
     },

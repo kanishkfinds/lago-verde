@@ -83,6 +83,7 @@
         width: clamp(38px, 3.9vw, 66px);
         filter: drop-shadow(1px 1px 0 var(--paper));
       }
+      #fullscreen,
       #pause {
         width: 41px;
         height: 41px;
@@ -93,6 +94,28 @@
         place-content: center;
         box-shadow: 2px 3px var(--ink);
       }
+      #fullscreen {
+        margin-right: 9px;
+      }
+      #fullscreen svg {
+        pointer-events: none;
+      }
+      #fullscreen[aria-pressed='true'] .expand,
+      #fullscreen[aria-pressed='false'] .collapse {
+        display: none;
+      }
+      #fullscreenNotice {
+        position: absolute;
+        right: var(--space);
+        top: calc(var(--space) + 50px);
+        background: var(--ink);
+        color: var(--paper);
+        padding: 9px 12px;
+        font: bold 13px Arial;
+        border-radius: 5px;
+        z-index: 4;
+      }
+      #fullscreen:hover,
       #pause:hover,
       #resume:hover {
         background: var(--gold);
@@ -515,6 +538,8 @@
         width: 100%;
         padding: 8px;
       }
+      #graphics,
+      #pausedGraphics,
       #pausedSong,
       #difficulty {
         color: var(--ink);
@@ -569,12 +594,21 @@
         margin-top: 9px;
         background: var(--paper);
       }
+      canvas,
       #hud,
       #hud * {
+        -webkit-user-drag: none;
         -webkit-touch-callout: none;
         -webkit-user-select: none;
         user-select: none;
         -webkit-tap-highlight-color: transparent;
+      }
+      #seed {
+        -webkit-user-select: text;
+        user-select: text;
+      }
+      #hud button {
+        touch-action: manipulation;
       }
       @media (any-pointer: coarse) {
         #guide,
@@ -777,7 +811,7 @@
           gap: 0;
         }
         #clock {
-          left: 34%;
+          left: 29%;
         }
         #winner {
           top: 21%;
@@ -788,6 +822,17 @@
         #board {
           max-height: 31vh;
           top: 43%;
+        }
+      }
+      @media (any-pointer: coarse) and (max-width: 375px) {
+        #brand {
+          display: none;
+        }
+        #clock {
+          left: 12px;
+          transform: none;
+          font-size: 14px;
+          padding: 7px;
         }
       }
       @media (any-pointer: coarse) and (orientation: landscape) and (max-height: 540px) {
@@ -824,7 +869,7 @@
         }
         #setup #start {
           grid-column: 2;
-          grid-row: 4;
+          grid-row: 5;
         }
         #setup .phoneHelp {
           grid-column: 1;
@@ -832,7 +877,7 @@
         }
         #setup #musicHint {
           grid-row: 5;
-          grid-column: 1/3;
+          grid-column: 1;
         }
       }
     </style>
@@ -858,6 +903,10 @@
             <option>Hard</option>
             <option selected>Impossible</option>
           </select>
+        </div>
+        <div>
+          <label for="graphics">Graphics</label>
+          <select id="graphics"></select>
         </div>
         <button id="toggleMusic" type="button">Turn off music</button>
         <p class="phoneHelp">
@@ -905,8 +954,25 @@
           >Lago Verde
         </div>
         <button id="mute" aria-pressed="false" title="Toggle sound (M)">Sound on</button>
+        <button id="fullscreen" type="button" aria-label="Enter fullscreen" aria-pressed="false">
+          <svg
+            viewBox="0 0 24 24"
+            width="22"
+            height="22"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.6"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path class="expand" d="M9 3H3v6M15 3h6v6M21 15v6h-6M9 21H3v-6" />
+            <path class="collapse" d="M3 9h6V3M21 9h-6V3M15 21v-6h6M9 21v-6H3" />
+          </svg>
+        </button>
         <button id="pause" aria-label="Pause" title="Pause (Esc)"></button>
       </header>
+      <div id="fullscreenNotice" role="status" hidden>Fullscreen is unavailable in this browser.</div>
       <footer>
         <div id="trip">
           <div id="remaining"><small>TO FINISH</small><span id="distance">0.00</span> <em>KM</em></div>
@@ -939,6 +1005,10 @@
       <article role="dialog" aria-modal="true" aria-labelledby="paused">
         <small id="track"></small>
         <h1 id="paused">Race paused</h1>
+        <div>
+          <label for="pausedGraphics">Graphics</label>
+          <select id="pausedGraphics"></select>
+        </div>
         <div>
           <label for="pausedSong">Soundtrack</label
           ><select id="pausedSong">

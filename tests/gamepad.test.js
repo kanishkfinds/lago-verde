@@ -1,3 +1,4 @@
+import { fullscreenButton, protectGameSurface } from '../src/display.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { gamepad } from '../src/gamepad.js'
@@ -82,11 +83,44 @@ test('reset fires once, keyboard holds survive touch release, pause clears all s
   assert.equal(pad.keyboard.size, 0)
 })
 
-test('long presses cannot open a menu, select text or drag a button', () => {
-  const { handlers } = controller()
-  for (const name of ['contextmenu', 'selectstart', 'dragstart']) {
-    const event = new Event(name, { cancelable: true })
-    handlers[name](event)
-    assert(event.defaultPrevented)
+test('long presses are blocked on the canvas and HUD without swallowing menu taps', () => {
+  const canvas = new EventTarget(),
+    hud = new EventTarget(),
+    pad = new EventTarget()
+  protectGameSurface(canvas, hud, pad)
+  const allowed = (target, name) => target.dispatchEvent(new Event(name, { cancelable: true }))
+  for (const target of [canvas, hud]) {
+    for (const name of ['contextmenu', 'selectstart', 'dragstart']) assert(!allowed(target, name))
   }
+  assert(!allowed(canvas, 'touchstart'))
+  assert(!allowed(pad, 'touchstart'))
+  assert(allowed(hud, 'touchstart'))
+  assert(allowed(hud, 'click'))
+})
+
+test('fullscreen toggles the whole game and follows external exits', async () => {
+  const doc = new EventTarget()
+  doc.documentElement = {
+    requestFullscreen() {
+      doc.fullscreenElement = this
+    },
+  }
+  doc.exitFullscreen = () => {
+    doc.fullscreenElement = null
+  }
+  const button = {
+    setAttribute(key, value) {
+      this[key] = value
+    },
+  }
+  fullscreenButton(doc, button, {})
+  await button.onclick()
+  assert.equal(doc.fullscreenElement, doc.documentElement)
+  assert.equal(button['aria-label'], 'Exit fullscreen')
+  await button.onclick()
+  assert.equal(doc.fullscreenElement, null)
+  await button.onclick()
+  doc.exitFullscreen()
+  doc.dispatchEvent(new Event('fullscreenchange'))
+  assert.equal(button['aria-pressed'], 'false')
 })

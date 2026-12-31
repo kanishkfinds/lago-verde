@@ -16,9 +16,6 @@ export function gamepad(root, keys, keyboard, enabled, reset) {
     if (![...fingers.values()].includes(button)) button.classList.remove('held')
     refresh()
   }
-  for (const name of ['contextmenu', 'selectstart', 'dragstart']) {
-    root.addEventListener(name, (e) => e.preventDefault())
-  }
   root.addEventListener('pointerdown', (e) => {
     const button = e.target.closest('[data-drive]')
     if (!button || !enabled() || e.button !== 0) return

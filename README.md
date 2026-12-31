@@ -61,6 +61,15 @@ GitHub Pages serves the `docs` folder on the `main` branch. Rebuild before commi
 
 ## Rendering
 
-The game uses Three.js, custom vehicle geometry, a Catmull–Rom path, instanced plants, a procedurally generated high-dynamic-range sky and a planar lake reflector. Screen-space effects add contact shading, ink edges, light scattering and velocity-based blur. Rendering stays at native display resolution within WebGL size limits, with up to 4× multisample antialiasing, 2048 px shadows and 1024 × 576 reflections. Slower devices can experience lower frame rates. WebGL driver and browser performance depend on the host.
+The game uses Three.js, custom vehicle geometry, a Catmull–Rom path, instanced plants, a procedurally generated high-dynamic-range sky and a planar lake reflector. Screen-space effects add contact shading, ink edges, light scattering and velocity-based blur. Choose Low, Medium, High or Ultra under Graphics on the main menu or pause screen. Changes apply immediately and are saved in your browser when local storage is available.
+
+| Graphics | Render scale | Pixel ratio limit | Antialiasing | Shadows | Reflections |
+| --- | --- | --- | --- | --- | --- |
+| Low | 60% | 1 | Off | 512 px | 256 × 144 |
+| Medium | 75% | 1.5 | Off | 1024 px | 512 × 288 |
+| High | 90% | 2 | 2× | 1536 px | 768 × 432 |
+| Ultra (default) | 100% | Native | 4× | 2048 px | 1024 × 576 |
+
+Resolution and multisampling are subject to WebGL hardware limits. Slower devices can experience lower frame rates. WebGL driver and browser performance depend on the host.
 
 Three.js is MIT licensed. Its notice is included in the offline build.
