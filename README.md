@@ -8,7 +8,7 @@ Choose Easy, Medium, Hard or Impossible. Medium is the default. Every driver use
 
 Red stripes cover one to four lanes and cut speed by 44% on contact. Yellow ramps give a burst of up to 18 m/s (65 km/h) when you jump off the lip. Both features appear more frequently near the finish and affect all cars.
 
-Hold Shift while accelerating for up to four seconds of boost, then release Shift to recharge. Cross the checkered line to see the standings. The remaining cars finish in accelerated simulation. Choose Race again for the same seed and grid or New track to change the setup.
+Hold Shift while accelerating for up to four seconds of boost, then release Shift to recharge. Your finish time and place lock when you cross the checkered line. Keep driving as the camera rises into a helicopter view over five seconds. Select Chase view to return behind the car, or Standings to see the other drivers finish in real time. Choose Race again for the same seed and grid or New track to change the setup.
 
 ![Rear chase view on a right-hand bend beside the lake](Lago-Verde-preview.png)
 

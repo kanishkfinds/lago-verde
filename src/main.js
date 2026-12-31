@@ -10,7 +10,7 @@ import { sky } from './sky.js'
 import { configure, finish } from './road.js'
 import { Race, colors } from './race.js'
 import { course } from './course.js'
-import { controls, clock } from './ui.js'
+import { controls, clock, finishMessage } from './ui.js'
 
 function start() {
   const renderer = new T.WebGLRenderer({ powerPreference: 'high-performance' })
@@ -82,10 +82,25 @@ function start() {
     begin()
   }
   el('replay').onclick = begin
+  el('view').onclick = () => {
+    ui.release()
+    chase.overhead = !chase.overhead
+    el('view').textContent = chase.overhead ? 'Chase view' : 'Helicopter view'
+  }
+  el('scores').onclick = () => {
+    el('board').hidden = !el('board').hidden
+    el('scores').setAttribute('aria-expanded', String(!el('board').hidden))
+    if (!el('board').hidden) results()
+  }
   function begin() {
     Object.assign(race, new Race(Number(el('bots').value), el('difficulty').value))
     mode = 'race'
     el('results').hidden = true
+    el('board').hidden = el('actions').hidden = true
+    el('scores').setAttribute('aria-expanded', 'false')
+    el('view').textContent = 'Chase view'
+    chase.overhead = false
+    chase.pan = 0
     chase.orbit = chase.tilt = chase.pull = 0
     chase.yaw = null
     ui.setActive(true)
@@ -94,7 +109,7 @@ function start() {
   }
   function results() {
     const order = race.standings
-    el('winner').textContent = order[0].name === 'You' ? 'You win!' : order[0].name + ' wins!'
+
     el('standings').replaceChildren(
       ...order.map((c, i) => {
         const row = document.createElement('div')
@@ -138,14 +153,6 @@ function start() {
   renderer.setAnimationLoop((now) => {
     const elapsed = then ? (now - then) * 0.001 : 0.016
     then = now
-    if (mode === 'results') {
-      if (race.cars.some((c) => c.result == null)) {
-        // Advance the remaining field off camera so results use real crossings.
-        for (let i = 0; i < 240; i++) race.step(1 / 120, ui.keys)
-        results()
-      }
-      return
-    }
     if ((mode === 'menu' || ui.paused) && !redraw) return
     // The stationary grid only needs a new WebGL frame if the view changes.
     if (
@@ -168,12 +175,25 @@ function start() {
     const f = driver.pose(car)
     opponents.forEach((model, i) => {
       const rival = race.cars[i + 1]
-      model.visible = !!rival && Math.abs(driver.d - rival.d) < 420 && rival.d < finish + 160
+      model.visible = !!rival && Math.abs(driver.d - rival.d) < 420
       if (model.visible) rival.pose(model)
     })
     updateCourse?.(driver.d)
     tires.update(dt, car, driver, canvas.height)
-    chase.update(dt, driver, car, f)
+    const crossed = driver.result != null && mode === 'race'
+    if (crossed) {
+      mode = 'finished'
+      ui.release()
+      chase.overhead = true
+      el('winner').textContent = finishMessage(race.standings.indexOf(driver) + 1)
+      el('results').hidden = false
+      for (const tag of tags) tag.hidden = true
+    }
+    chase.update(dt, driver, car, f, dt && !crossed ? elapsed : 0)
+    if (mode === 'finished') {
+      if (chase.pan === 1) el('actions').hidden = false
+      if (!el('board').hidden && frames % 10 === 0) results()
+    }
     mats.cutaway.value =
       5.7 * T.MathUtils.smoothstep(Math.abs(Math.sin(chase.orbit + driver.yaw - f.yaw)), 0.19, 0.7)
     world.update(driver.d, chase.camera)
@@ -181,16 +201,10 @@ function start() {
     water.material.uniforms.time.value = time.value += dt
     lights(car.position, f.f)
     const returning = !chase.freeLook && (Math.abs(chase.orbit) > 0.015 || Math.abs(chase.tilt) > 0.015)
-    post.draw(scene, chase.camera, driver.speed, dt, chase.lookMoved || returning || redraw)
+    post.draw(scene, chase.camera, driver.speed, dt, chase.lookMoved || returning || redraw || chase.pan > 0)
     chase.lookMoved = false
     if (mode === 'race') showNames()
     ui.update(driver)
-    if (driver.result != null) {
-      ui.setActive(false)
-      mode = 'results'
-      el('results').hidden = false
-      results()
-    }
     if (redraw) {
       document.getElementById('loading').hidden = true
       redraw = false

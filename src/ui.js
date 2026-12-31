@@ -67,7 +67,7 @@ export function controls(canvas, chase, race) {
   // Browser pointer lock hides the cursor and delivers relative motion even
   // past screen edges. Mouse buttons need not stay down while looking around.
   canvas.addEventListener('click', (e) => {
-    if (!active || paused || e.button !== 0 || lockPending) return
+    if (chase.pan > 0 || chase.overhead || !active || paused || e.button !== 0 || lockPending) return
     if (document.pointerLockElement === canvas) return release()
     if (!canvas.requestPointerLock) return lockFailed()
     lockPending = true
@@ -80,7 +80,7 @@ export function controls(canvas, chase, race) {
   document.addEventListener('pointerlockerror', lockFailed)
   document.addEventListener('pointerlockchange', () => {
     lockPending = false
-    if (paused || document.hidden) return release()
+    if (paused || document.hidden || chase.overhead) return release()
     chase.freeLook = document.pointerLockElement === canvas
     if (chase.freeLook) {
       hintUntil = 0
@@ -100,6 +100,7 @@ export function controls(canvas, chase, race) {
     guide = el('guide')
   return {
     keys,
+    release,
     setActive(value) {
       active = value
       paused = false
@@ -115,14 +116,15 @@ export function controls(canvas, chase, race) {
       const kmh = Math.round(Math.abs(state.speed) * 3.6)
       speed.textContent = (state.speed < 0 ? 'R ' : '') + kmh
       dist.textContent = (Math.max(0, finish - state.d) / 1000).toFixed(2)
+      el('remaining').hidden = state.result != null
       lap.textContent = race.standings.indexOf(state) + 1 + '/' + race.cars.length
       const effect = el('effect')
       effect.textContent = state.rampBoost ? 'RAMP BOOST' : state.slow ? 'SLOWED' : ''
       effect.style.color = state.rampBoost ? 'var(--gold)' : '#ff7363'
       bar.style.width = state.boost * 100 + '%'
       bar.style.background = state.boosting ? '#74faff' : ''
-      el('progress').style.width = Math.max(0, (state.d / finish) * 100) + '%'
-      el('clock').textContent = clock(Math.max(0, race.time))
+      el('progress').style.width = state.result != null ? 100 : Math.max(0, (state.d / finish) * 100) + '%'
+      el('clock').textContent = clock(state.result ?? Math.max(0, race.time))
       el('count').textContent = race.time < 0 ? Math.ceil(-race.time) : race.time < 0.85 ? 'GO!' : ''
       if (hintUntil) {
         if (performance.now() < hintUntil) return
@@ -146,4 +148,10 @@ export function clock(seconds) {
     '.' +
     String(ms % 1000).padStart(3, '0')
   )
+}
+
+export function finishMessage(place) {
+  if (place === 1) return 'You win!'
+  const suffix = place === 2 ? 'nd' : place === 3 ? 'rd' : 'th'
+  return 'You were ' + place + suffix + '!'
 }

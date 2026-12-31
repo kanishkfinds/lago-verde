@@ -384,17 +384,117 @@
         margin-top: 10px;
         margin-bottom: 0;
       }
-      #results div {
-        font-variant-numeric: tabular-nums;
-        font-weight: bold;
-      }
-      #results button,
       #settings {
         width: 100%;
         margin-top: 12px;
       }
-      #standings {
-        display: block;
+      #results {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+      }
+      #winner {
+        position: absolute;
+        left: 50%;
+        top: clamp(75px, 12vh, 132px);
+        transform: translateX(-50%) skew(-9deg);
+        color: var(--ink);
+        background: var(--gold);
+        padding: 0.12em 0.55em;
+        white-space: nowrap;
+        font: 1000 clamp(23px, 4.6vw, 68px)/1.1 Arial;
+        letter-spacing: -0.045em;
+        text-transform: uppercase;
+        border: 3px solid;
+        box-shadow: 4px 5px var(--ink);
+        animation: flag-in 0.6s cubic-bezier(0.19, 1, 0.22, 1) both;
+      }
+      #winner::before,
+      #winner::after {
+        content: '';
+        position: absolute;
+        height: 100%;
+        width: 0.8em;
+        background: repeating-conic-gradient(var(--ink) 0 25%, var(--paper) 0 50%) 0 0 / 0.4em 0.4em;
+        border: 3px solid;
+        border-left: 0;
+        border-right: 0;
+        top: -3px;
+      }
+      #winner::before {
+        right: 100%;
+      }
+      #winner::after {
+        left: 100%;
+      }
+      @keyframes flag-in {
+        from {
+          opacity: 0;
+          transform: translate(-50%, -18px) skew(-9deg) scale(0.78);
+        }
+      }
+      #actions {
+        position: absolute;
+        bottom: var(--space);
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        gap: 8px;
+        white-space: nowrap;
+      }
+      #actions button {
+        padding: 11px 14px;
+        background: var(--paper);
+        border: 2px solid var(--ink);
+        border-radius: 5px;
+        box-shadow: 2px 3px var(--ink);
+        font-size: 14px;
+      }
+      #actions #replay,
+      #actions button:hover,
+      #actions button[aria-expanded='true'] {
+        background: var(--gold);
+      }
+      #board {
+        position: absolute;
+        left: var(--space);
+        top: 50%;
+        transform: translateY(-50%);
+        width: min(260px, 80vw);
+        max-height: 60vh;
+        padding: 18px;
+        pointer-events: auto;
+      }
+      #board div {
+        font-weight: bold;
+        padding: 4px;
+        margin: 4px 0;
+      }
+      #summary {
+        overflow-wrap: anywhere;
+      }
+      @media (max-width: 950px) {
+        #actions {
+          bottom: 108px;
+          gap: 5px;
+        }
+        #actions button {
+          padding: 8px;
+          font-size: 12px;
+        }
+        #winner {
+          top: 119px;
+        }
+        #board {
+          max-height: 48vh;
+          top: 46%;
+        }
+      }
+      @media (max-width: 500px) {
+        #actions {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+        }
       }
       #guide {
         bottom: 4%;
@@ -460,16 +560,20 @@
         <button id="start" class="action">Start race →</button>
       </article>
     </form>
-    <section class="panel" id="results" hidden>
-      <article>
-        <small id="summary"></small>
-        <h1 id="winner"></h1>
-        <section id="standings"></section>
-        <button id="replay" class="action">Race again</button>
-        <button id="new">New track</button>
-      </article>
-    </section>
     <div id="hud" hidden>
+      <section id="results" hidden>
+        <div id="winner" role="status"></div>
+        <article id="board" hidden>
+          <small id="summary"></small>
+          <section id="standings"></section>
+        </article>
+        <div id="actions" hidden>
+          <button id="view">Chase view</button>
+          <button id="scores" aria-controls="board" aria-expanded="false">Standings</button>
+          <button id="replay">Race again</button>
+          <button id="new">New track</button>
+        </div>
+      </section>
       <div id="progress"></div>
       <div id="clock"></div>
       <div id="count"></div>
@@ -493,7 +597,7 @@
       </header>
       <footer>
         <div id="trip">
-          <div><small>TO FINISH</small><span id="distance">0.00</span> <em>KM</em></div>
+          <div id="remaining"><small>TO FINISH</small><span id="distance">0.00</span> <em>KM</em></div>
           <div><small>POSITION</small><span id="lap">01</span></div>
         </div>
         <div id="dial">

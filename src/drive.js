@@ -156,6 +156,7 @@ export class Drive {
     return f
   }
 }
+export const FINISH_PAN_SECONDS = 5
 export class Chase {
   camera = new T.PerspectiveCamera(49, 1, 0.09, 2300)
   orbit = 0
@@ -165,7 +166,13 @@ export class Chase {
   yaw = null
   pitch = 0
   pull = 0
-  update(dt, state, car, f) {
+  pan = 0
+  overhead = false
+  update(dt, state, car, f, elapsed = dt) {
+    // Use unpaused wall time for the lift even on frames with capped physics.
+    this.pan = clamp(this.pan + (this.overhead ? elapsed / FINISH_PAN_SECONDS : -elapsed / 1.5), 0, 1)
+    if (this.pan > 1 - 1e-9) this.pan = 1
+    const liftMix = T.MathUtils.smootherstep(this.pan, 0, 1)
     if (!this.freeLook) {
       this.orbit = damp(angle(this.orbit), 0, 5, dt)
       this.tilt = damp(this.tilt, 0, 5, dt)
@@ -191,6 +198,15 @@ export class Chase {
     this.camera.position.y += 2.34 + Math.sin(elevation) * 6.3 - this.pitch * dist * Math.cos(this.orbit)
     const focus = p.clone().addScaledVector(back, -2.65)
     focus.y += 0.53 + this.pitch * 2.65 * Math.cos(this.orbit) - Math.sin(elevation) * 2.65
+    if (this.pan > 0) {
+      // Rise in a shallow arc, then move directly above the moving car.
+      // Aim slightly ahead so the road stays visible in the direction of travel.
+      const trail = dist * (1 - liftMix) + 9 * Math.sin(Math.PI * liftMix)
+      this.camera.position.x = p.x + back.x * trail
+      this.camera.position.z = p.z + back.z * trail
+      this.camera.position.y = T.MathUtils.lerp(this.camera.position.y, p.y + 39, liftMix)
+      focus.lerp(p.clone().addScaledVector(back, -3.8), liftMix)
+    }
     this.camera.lookAt(focus)
   }
 }

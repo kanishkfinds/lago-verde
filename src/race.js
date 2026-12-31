@@ -213,7 +213,7 @@ export class Race {
     this.player = this.cars[0]
   }
   recover(p = this.player) {
-    if (this.time < 0 || p.result != null) return
+    if (this.time < 0) return
     const lane = [0, -4, 4, -8, 8, -12, 12].find((x) =>
       this.cars.every((b) => b === p || Math.abs(b.d - p.d) > 7 || Math.abs(b.lateral - x) > 4),
     )
@@ -223,15 +223,16 @@ export class Race {
     Object.assign(p, { boost, lateral: lane, push: 0, vertical: 0, onRamp: false, stuck: 0, lane, think: 0 })
   }
   get standings() {
-    return [...this.cars].sort((a, b) => (a.result ?? Infinity) - (b.result ?? Infinity) || b.d - a.d)
+    return [...this.cars].sort((a, b) =>
+      a.result == null && b.result == null ? b.d - a.d : (a.result ?? Infinity) - (b.result ?? Infinity),
+    )
   }
   step(dt, keys) {
     this.time += dt
     if (this.time < 0) return
     for (const c of this.cars) {
       c.previous = c.d
-      if (c.result != null && c.d > finish + 160) continue
-      const manual = c === this.player && c.result == null
+      const manual = c === this.player
       if (!manual) {
         c.stuck = c.speed < 2 && this.time > 2 ? c.stuck + dt : 0
         if (c.stuck > 1.5) this.recover(c)
@@ -256,7 +257,7 @@ export class Race {
         for (let j = 0; j < i; j++) {
           const a = this.cars[i],
             b = this.cars[j]
-          if (a.d < finish + 160 && b.d < finish + 160 && collide(a, b)) hit = true
+          if (collide(a, b)) hit = true
         }
       if (!hit) break
     }

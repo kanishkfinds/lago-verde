@@ -1,8 +1,9 @@
+import { finishMessage } from '../src/ui.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { configure, finish, frame, ramps, breakers, laneCenters, edge, rampRun as run } from '../src/road.js'
 import { Race, collide } from '../src/race.js'
-import { Drive, TOP_SPEED } from '../src/drive.js'
+import { Drive, TOP_SPEED, Chase } from '../src/drive.js'
 
 const dt = 1 / 120,
   coast = new Set(),
@@ -212,4 +213,77 @@ test('replaying each AI driver’s inputs as the player gives identical physics'
     assert(used.has('KeyW') && used.has('KeyD') && used.has('KeyA'))
     if (mode === 'Impossible') assert(used.has('ShiftLeft'))
   }
+})
+
+test('finish locks position and time without taking the wheel or stopping the field', () => {
+  const race = new Race(2)
+  race.time = 95
+  const [p, a, b] = race.cars
+  Object.assign(p, { d: finish - 0.1, speed: 45, yaw: frame(finish).yaw })
+  Object.assign(a, { d: finish + 3, lateral: -6, result: 94, yaw: frame(finish + 3).yaw })
+  Object.assign(b, { d: finish - 5, lateral: 6, speed: 50, yaw: frame(finish - 5).yaw })
+  race.step(dt, coast)
+  const time = p.result
+  assert(time > 95 && time < 95 + dt)
+  const yaw = p.yaw
+  for (let i = 0; i < 30; i++) race.step(dt, new Set(['KeyD', 'KeyS']))
+  assert(p.yaw < yaw && p.speed < 45)
+  assert(b.result > time)
+  assert.equal(race.standings.indexOf(p), 1)
+  race.recover()
+  assert.equal(p.speed, 0)
+  p.d = finish + 165
+  p.yaw = frame(p.d).yaw
+  for (let i = 0; i < 100; i++) race.step(dt, boost)
+  assert(p.d > finish + 170 && p.boost < 1)
+  assert.equal(p.result, time)
+  assert.equal(race.standings.indexOf(p), 1)
+})
+
+test('finish messages cover every grid position', () => {
+  assert.deepEqual(
+    Array.from({ length: 9 }, (_, i) => finishMessage(i + 1)),
+    [
+      'You win!',
+      'You were 2nd!',
+      'You were 3rd!',
+      'You were 4th!',
+      'You were 5th!',
+      'You were 6th!',
+      'You were 7th!',
+      'You were 8th!',
+      'You were 9th!',
+    ],
+  )
+})
+
+test('helicopter camera follows the car over five unpaused seconds and can return', () => {
+  const chase = new Chase(),
+    p = new Drive(),
+    f = frame(finish),
+    car = { position: f.p.clone() }
+  p.yaw = f.yaw
+  chase.update(0, p, car, f)
+  const start = chase.camera.position.clone()
+  chase.overhead = true
+  chase.update(0, p, car, f)
+  assert(chase.camera.position.distanceTo(start) < 1e-8)
+  for (let i = 1; i <= 50; i++) {
+    car.position.addScaledVector(f.f, 4)
+    chase.update(0.1, p, car, f)
+    if (i === 25) {
+      assert(Math.abs(chase.pan - 0.5) < 1e-6)
+      const before = chase.camera.position.clone()
+      chase.update(0, p, car, f)
+      assert(chase.camera.position.distanceTo(before) < 1e-8)
+    }
+    if (i < 50) assert(chase.pan < 1)
+  }
+  assert.equal(chase.pan, 1)
+  assert(Math.abs(chase.camera.position.y - car.position.y - 39) < 1e-6)
+  assert(chase.camera.getWorldDirection(f.f.clone()).y < -0.99)
+  chase.overhead = false
+  chase.update(0.1, p, car, f, 1.5)
+  assert.equal(chase.pan, 0)
+  assert(chase.camera.position.y - car.position.y < 4)
 })
