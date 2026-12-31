@@ -88,7 +88,21 @@ export class SoundState {
 }
 
 // Music shuffles independently of the track seed.
-export function randomTrack(titles, current, random = Math.random) {
-  const options = titles.filter((title) => title !== current)
-  return options[Math.floor(random() * options.length)] ?? current
+export class Playlist {
+  constructor(titles, random = Math.random) {
+    this.titles = titles
+    this.random = random
+    this.remaining = []
+  }
+  select(title) {
+    this.current = title
+    this.remaining = this.remaining.filter((item) => item !== title)
+    return title
+  }
+  next() {
+    if (!this.remaining.length) this.remaining = [...this.titles]
+    // Skip the previous cycle's last song on the first draw only.
+    const choices = this.remaining.filter((item) => item !== this.current)
+    return this.select(choices[Math.floor(this.random() * choices.length)] ?? this.remaining[0])
+  }
 }

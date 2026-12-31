@@ -1,11 +1,23 @@
-import aaja from '../Aaja Ve aaja Lutt le gaya (From Dhurandhar ) song .mp3?inline'
-import afterglow from './strada/Afterglow.mp3?inline'
-import highline from './strada/Highline.mp3?inline'
+import fearless from '../docs/music/DR MØB & Chris Linton - Fearless Funk.mp3?inline'
+import favela from '../docs/music/MXZI, Deno - FAVELA.mp3?inline'
+import montagem from '../docs/music/MXZI, SK3TCH01, X972 - Montagem Toma.mp3?inline'
+import phonk from '../docs/music/apalonbeats-phonk-652004.mp3?inline'
+import brazilian from '../docs/music/sosin-brazilian-phonk-phonk-music-656085.mp3?inline'
+import hard from '../docs/music/sub_clair-phonk-hard-624946.mp3?inline'
+import mountain from '../docs/music/the_mountain-phonk-phonk-music-496450.mp3?inline'
 import { Motor } from './strada/motor.js'
 import { makeContacts } from './strada/sonic-foley.js'
-import { SoundState, randomTrack } from './sound-state.js'
+import { SoundState, Playlist } from './sound-state.js'
 
-const tracks = { Aaja: aaja, Afterglow: afterglow, Highline: highline }
+const tracks = {
+  'Fearless Funk — DR MØB & Chris Linton': fearless,
+  'FAVELA — MXZI & Deno': favela,
+  'Montagem Toma — MXZI, SK3TCH01 & X972': montagem,
+  'Phonk — Apalonbeats': phonk,
+  'Brazilian Phonk — Sosin': brazilian,
+  'Phonk Hard — Sub Clair': hard,
+  'Phonk — The Mountain': mountain,
+}
 const titles = Object.keys(tracks)
 const el = (id) => document.getElementById(id)
 export class RaceAudio {
@@ -13,7 +25,9 @@ export class RaceAudio {
   paused = false
   constructor() {
     this.song = el('pausedSong')
-    this.song.value = 'Aaja'
+    for (const title of titles) this.song.add(new Option(title, title))
+    this.playlist = new Playlist(titles)
+    this.song.value = this.playlist.next()
     this.player = new Audio()
     this.player.onended = () => this.next()
     // Music owns its own lifetime. Race resets only reset vehicle sounds.
@@ -28,10 +42,13 @@ export class RaceAudio {
     document.addEventListener('visibilitychange', () => this.mix())
     const toggleMusic = el('toggleMusic')
     toggleMusic.onclick = () => {
-      this.song.value = this.song.value ? '' : this.current || 'Aaja'
+      this.song.value = this.song.value ? '' : this.playlist.current
       this.playTrack()
     }
-    this.song.onchange = () => this.playTrack()
+    this.song.onchange = () => {
+      if (this.song.value) this.playlist.select(this.song.value)
+      this.playTrack()
+    }
     el('musicHint').onclick = () => this.playTrack()
     el('mute').onclick = () => this.toggle()
     el('music').oninput = el('effects').oninput = () => this.mix()
@@ -66,7 +83,7 @@ export class RaceAudio {
     this.mix()
   }
   next() {
-    this.song.value = randomTrack(titles, this.current)
+    this.song.value = this.playlist.next()
     this.playTrack()
   }
   playTrack() {

@@ -35,9 +35,17 @@ On a keyboard, hold **W** to accelerate and tap **A** or **D** to steer. When yo
 
 ## Sound
 
-Aaja Ve Aaja starts on the opening screen. If your browser blocks autoplay, tap to start music or interact with the menu. Music continues through pauses, replays and track changes. When a song ends, the game picks a different song at random. Use Turn off music for driving sounds only. Press **M** to mute or **N** to skip, or choose a song in the pause menu. Adjust driving sounds and music separately under **Esc**. The standalone build embeds the songs and the real-time sound engine for offline play.
+A random song starts on the opening screen. If your browser blocks autoplay, tap to start music or interact with the menu. Music continues through pauses, replays and track changes. The playlist plays all seven tracks in random order, then reshuffles without repeating the last track. Use Turn off music for driving sounds only. Press **M** to mute or **N** to skip, or choose a song in the pause menu. Adjust driving sounds and music separately under **Esc**. The standalone build embeds the songs and the real-time sound engine for offline play.
 
-The engine, road, traffic and contact synthesizers, Afterglow and Highline come from [Strada](https://github.com/Leonxlnx/Strada/tree/49c6e860c5370dbeac152e8b1a59f57cb88c219a) by Leonxlnx and Strada contributors. See the [MIT notice](src/strada/LICENSE). Lago Verde maps its own car physics into the synth and adapts Strada’s audio playback code. The separately supplied Aaja Ve Aaja MP3 is outside that license.
+The engine, road, traffic and contact synthesizers come from [Strada](https://github.com/Leonxlnx/Strada/tree/49c6e860c5370dbeac152e8b1a59f57cb88c219a) by Leonxlnx and Strada contributors. See the [MIT notice](src/strada/LICENSE). Lago Verde maps its own car physics into the synth and adapts Strada’s audio playback code. The seven separately supplied MP3s are outside that license.
+
+- Fearless Funk — DR MØB & Chris Linton
+- FAVELA — MXZI & Deno
+- Montagem Toma — MXZI, SK3TCH01 & X972
+- Phonk — Apalonbeats
+- Brazilian Phonk — Sosin
+- Phonk Hard — Sub Clair
+- Phonk — The Mountain
 
 ## Drifting
 
@@ -47,7 +55,7 @@ Rear tires leave skid marks and throw up smoke and grit as they lose traction. M
 
 ## Play offline
 
-Download [the standalone game](https://raw.githubusercontent.com/kanishkfinds/lago-verde/main/docs/index.html), save it as `Lago-Verde.html`, and open it in your browser. The game includes all assets and works offline.
+Run `npm ci` and `npm run build` in the project folder, then open `Lago-Verde.html` in your browser. This file includes all assets and works offline.
 
 ## Development
 
@@ -55,7 +63,7 @@ Use Node.js 22.8 or newer. Run `npm ci` after cloning the repository.
 
 - `npm run dev` starts the local Vite server.
 - `npm test` checks manual steering, braking, two simulated laps, scenery streaming, road seams, camera movement the HUD, seeded routes, full AI races, car collisions, boost and ramps.
-- `npm run build` generates the standalone file and the identical GitHub Pages entry point in `docs/index.html`.
+- `npm run build` generates the standalone file and the GitHub Pages entry point in `docs/index.html`, which loads songs on demand from `docs/music/`.
 
 GitHub Pages serves the `docs` folder on the `main` branch. Rebuild before committing changes to the game.
 

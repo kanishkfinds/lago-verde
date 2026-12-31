@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Race } from '../src/race.js'
-import { SoundState, randomTrack } from '../src/sound-state.js'
+import { SoundState, Playlist } from '../src/sound-state.js'
 import { engineBank, MotorSynth } from '../src/strada/engine.js'
 import { makeContacts } from '../src/strada/sonic-foley.js'
 
@@ -56,10 +56,24 @@ test('Strada motor and impact cues generate finite audible samples', () => {
   }
 })
 
-test('shuffle can start anywhere and choose either other song without repeating', () => {
-  const titles = ['Aaja', 'Afterglow', 'Highline']
-  for (const current of [undefined, ...titles]) {
-    const possible = new Set([0, 0.4, 0.99].map((n) => randomTrack(titles, current, () => n)))
-    assert.deepEqual(possible, new Set(titles.filter((title) => title !== current)))
+test('every song can open the game and all seven play once per shuffle', () => {
+  const titles = ['a', 'b', 'c', 'd', 'e', 'f', 'g']
+  for (let i = 0; i < titles.length; i++) {
+    const playlist = new Playlist(titles, () => (i + 0.5) / titles.length)
+    let last
+    for (let cycle = 0; cycle < 3; cycle++) {
+      const songs = titles.map(() => playlist.next())
+      if (cycle === 0) assert.equal(songs[0], titles[i])
+      assert.notEqual(songs[0], last)
+      assert.deepEqual(new Set(songs), new Set(titles))
+      last = songs.at(-1)
+    }
   }
+})
+
+test('a manually selected song counts as played in the current shuffle', () => {
+  const playlist = new Playlist(['a', 'b', 'c'], () => 0)
+  assert.equal(playlist.next(), 'a')
+  playlist.select('c')
+  assert.equal(playlist.next(), 'b')
 })
