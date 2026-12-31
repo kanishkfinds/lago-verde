@@ -1,10 +1,11 @@
+import { Race } from '../src/race.js'
 import { motionBlur } from '../src/effects.js'
 import { tireTrails } from '../src/tires.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { Drive, Chase, angle, TOP_SPEED } from '../src/drive.js'
-import { frame, length, size, segments, road } from '../src/road.js'
+import { frame, finish, length, size, segments, road } from '../src/road.js'
 import { World, land } from '../src/terrain.js'
 import { controls } from '../src/ui.js'
 import { supercar } from '../src/car.js'
@@ -14,16 +15,17 @@ const drive = (state, seconds, ...keys) => {
   for (let i = 0; i < 120 * seconds; i++) state.step(1 / 120, held)
 }
 test('W alone travels straight through a bend and never turns the car', () => {
-  const car = new Drive(),
-    initial = car.yaw
-  const start = frame(0).point(car.lateral)
+  const car = new Drive()
+  car.d = 300
+  const initial = (car.yaw = frame(car.d).yaw)
+  const start = frame(car.d).point(car.lateral)
   drive(car, 2.4, 'KeyW')
   const displacement = frame(car.d).point(car.lateral).sub(start)
-  assert(Math.abs(displacement.dot(frame(0).right)) < 0.001)
+  assert(Math.abs(displacement.dot(frame(300).right)) < 0.001)
   assert(Math.abs(frame(car.d).yaw - initial) > 0.05)
   assert.equal(car.wheelAngle, 0)
   assert(Math.abs(angle(car.yaw - initial)) < 1e-9)
-  drive(car, 2, 'KeyW')
+  drive(car, 6, 'KeyW')
   assert(car.contact && car.speed < 2)
   assert(Math.abs(angle(car.yaw - initial)) < 1e-9)
 })
@@ -145,7 +147,7 @@ test('two laps using simulated manual key presses, streamed scenery and chase vi
     prev = f
     min = Math.min(min, f.p.y)
     max = Math.max(max, f.p.y)
-    assert(++count < 135000)
+    assert(++count < length * 6)
   }
   assert(max - min > 6 && turns.every((n) => n > 250))
   assert(car.userData.wheels.every((o) => o.children[0].rotation.x < -100000))
@@ -167,8 +169,10 @@ test('click to lock, hands-free 360° orbit, unlock, pause and resume', () => {
   globalThis.document = { ...node(), getElementById: (id) => (elements[id] ??= node()) }
   const canvas = node(),
     chase = new Chase(),
-    driver = new Drive(),
-    ui = controls(canvas, chase, driver)
+    race = new Race(2),
+    driver = race.player,
+    ui = controls(canvas, chase, race)
+  race.time = 1
   const click = () => canvas.events.click({ button: 0 })
   const move = (movementX, movementY = 0) => document.events.mousemove({ movementX, movementY, buttons: 0 })
   const lock = (target) => {
@@ -233,13 +237,13 @@ test('click to lock, hands-free 360° orbit, unlock, pause and resume', () => {
   elements.pause.onclick()
   window.events.keydown({ code: 'Escape' })
   assert(!ui.paused)
-  driver.d = length + 2
+  driver.d = finish - 1240
   driver.odometer = driver.d
   driver.speed = 25
   ui.update(driver)
   assert.equal(elements.speed.textContent, '90')
-  assert.equal(elements.distance.textContent, '24.37')
-  assert.equal(elements.lap.textContent, '02')
+  assert.equal(elements.distance.textContent, '1.24')
+  assert.equal(elements.lap.textContent, '1/3')
 })
 
 test('scenery blur increases continuously to a 75% mix at maximum speed', () => {

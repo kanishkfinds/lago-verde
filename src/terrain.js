@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { frame, size, strip, surface, road, V, segments, length } from './road.js'
+import { extra, frame, size, strip, surface, road, V, segments, length } from './road.js'
 import { plant } from './vegetation.js'
 const { sin, cos, PI } = Math
 export function random(seed) {
@@ -11,7 +11,7 @@ export function random(seed) {
 const wave = (d, n) => (d / length) * 2 * PI * n
 // Keep the two banks continuous at the lap seam, including the soil colours.
 export function land(d, x, y) {
-  const t = Math.abs(x) - 4.84
+  const t = Math.abs(x) - extra - 4.84
   if (t <= 0) return -0.025
   const lumps =
     0.14 * sin(wave(d, 744) + x * 0.62) + 0.22 * cos(wave(d, 331) - x * 0.37) + 0.09 * sin(wave(d, 1280) + x)
@@ -32,6 +32,7 @@ function terrain(id, m) {
     const d = (id + j / 48) * size,
       f = frame(d)
     const point = (x) => {
+      x += Math.sign(x) * extra
       const h = land(d, x, f.p.y),
         color = new T.Color(0x92bd45)
       color.lerp(
@@ -45,7 +46,7 @@ function terrain(id, m) {
           0.97,
         ),
       )
-      if (Math.abs(x) < 5.04) color.set(0xa2ab4a)
+      if (Math.abs(x) < extra + 5.04) color.set(0xa2ab4a)
       if (f.p.y + h < 0.57) color.set(0xbeb373)
       return [f.point(x, h), color, x * 0.15]
     }
@@ -58,7 +59,7 @@ function terrain(id, m) {
           [-5.27, 0.42, 0xa7ab94],
           [-4.93, 0.42, 0x989681],
           [-4.93, -0.32, 0x62645a],
-        ].map(([x, h, c]) => [f.point(x, h), c, h]),
+        ].map(([x, h, c]) => [f.point(x - extra, h), c, h]),
       )
       cap.push(
         [
@@ -66,7 +67,7 @@ function terrain(id, m) {
           [-5.31, 0.492, 0xc6c4ab],
           [-4.89, 0.492, 0xeee2c4],
           [-4.89, 0.41, 0x928e79],
-        ].map(([x, h, c]) => [f.point(x, h), c, x * 2]),
+        ].map(([x, h, c]) => [f.point(x - extra, h), c, x * 2]),
       )
     }
   }
@@ -162,6 +163,18 @@ export class World {
     this.far = panorama()
     scene.add(this.far)
   }
+  clear() {
+    for (const chunk of this.active.values()) this.dispose(chunk)
+    this.active.clear()
+    this.last = null
+  }
+  dispose(chunk) {
+    this.scene.remove(chunk)
+    chunk.traverse((o) => {
+      if (o.isInstancedMesh) o.dispose()
+      else o.geometry?.dispose()
+    })
+  }
   update(d, camera) {
     this.far.position.set(camera.position.x, 0, camera.position.z)
     const here = Math.floor(d / size)
@@ -169,11 +182,7 @@ export class World {
     this.last = here
     for (const [i, chunk] of this.active) {
       if (Math.abs(i - here) > 6) {
-        this.scene.remove(chunk)
-        chunk.traverse((o) => {
-          if (o.isInstancedMesh) o.dispose()
-          else o.geometry?.dispose()
-        })
+        this.dispose(chunk)
         this.active.delete(i)
       }
     }

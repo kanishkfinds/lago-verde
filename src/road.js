@@ -1,33 +1,93 @@
 import * as T from 'three'
 const tau = Math.PI * 2,
-  R = 3650
+  R = 5600
 const wrap = (x, n) => ((x % n) + n) % n
-// Periodic radial offsets keep the lake inside a simple loop. Shorter waves
-// are gated so fast sweepers alternate with tighter S bends.
-const knots = Array.from({ length: 920 }, (_, i) => {
-  const a = (i * tau) / 920,
-    sin = Math.sin,
-    cos = Math.cos
-  const r =
-    R +
-    158 * cos(5 * a) +
-    96 * sin(9 * a) +
-    48 * cos(20 * a) +
-    21 * sin(37 * a + 0.7) +
-    11 * cos(58 * a + 1.2) -
-    (4.8 + 3.4 * cos(13 * a)) * cos(89 * a) +
-    2.4 * sin(132 * a) * sin(17 * a)
-  const h = 2.35 + 3.6 * (1 - cos(14 * a)) + 1.25 * (1 - cos(39 * a)) + 0.75 * sin(64 * a)
-  return new T.Vector3(r * cos(a) - R, h, -r * sin(a))
-})
-const curve = new T.CatmullRomCurve3(knots, true, 'centripetal')
-curve.arcLengthDivisions = 37000
-export const length = curve.getLength()
-export const segments = 320,
+export const rampRun = 16,
+  rampRise = 2.2,
+  rampHalfWidth = 3.15
+export const segments = 480,
+  extra = 9.72,
+  edge = 4.86 + extra
+export const finish = 6000,
+  laneCenters = [-10, -6, -2, 2, 6, 10],
+  breakerRun = 12
+export let length, size, seed, ramps, breakers
+let curve
+export function configure(value) {
+  seed = 2166136261
+  for (const c of String(value)) seed = Math.imul(seed ^ c.codePointAt(0), 16777619) >>> 0
+  let state = seed
+  const rand = () => (state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 4294967296
+  // Integer frequencies close the lake loop. Fade the tight bends near the grid.
+  const waves = [7, 14, 30, 56, 88, 134, 196].map((n, i) => [
+    n + Math.floor(rand() * 5),
+    rand() * tau,
+    [212, 131, 66, 31, 15, 7, 2.6][i] * (0.75 + rand() * 0.45),
+  ])
+  const phase = rand() * tau
+  const knots = Array.from({ length: 1440 }, (_, i) => {
+    const a = (i * tau) / 1440
+    const gate = T.MathUtils.smoothstep(Math.min(a, tau - a) * R, 100, 850)
+    let r = R
+    for (const [n, p, amp] of waves) r += amp * Math.cos(n * a + p) * (n < 25 ? 1 : gate)
+    const h =
+      2.35 +
+      3.6 * (1 - Math.cos(21 * a + phase)) +
+      1.25 * (1 - Math.cos(59 * a - phase)) +
+      0.75 * Math.sin(97 * a)
+    return new T.Vector3(r * Math.cos(a) - R, h, -r * Math.sin(a))
+  })
+  curve = new T.CatmullRomCurve3(knots, true, 'centripetal')
+  curve.arcLengthDivisions = 56000
+  length = curve.getLength()
   size = length / segments
+  obstacles(rand)
+}
+
+// Each stretch contains both types. Shrink the spacing continuously toward
+// the finish, then vary placement and order within the available space.
+function obstacles(rand) {
+  ramps = []
+  breakers = []
+  const boundary = (t) => 100 + (finish - 145) * (1.49 * t - 0.49 * t * t)
+  for (let i = 0; i < 11; i++) {
+    const start = boundary(i / 11),
+      end = boundary((i + 1) / 11)
+    const options = []
+    for (let d = start + rand() * 5; d < end - 155; d += 5) {
+      // Reserve space for a breaker before the ramp or after the landing.
+      if (d - start < 65 && end - d < 220) continue
+      const lip = frame(d + rampRun)
+      const approach = frame(d)
+      if (approach.f.angleTo(lip.f) > 0.14) continue
+      const path = [30, 60, 90, 125].map((t) => [t, frame(d + rampRun + t)])
+      for (const x of [-7, 0, 7]) {
+        if (
+          path.every(
+            ([t, f]) => Math.abs(lip.point(x).addScaledVector(lip.f, t).sub(f.p).dot(f.right)) < edge - 2.4,
+          )
+        )
+          options.push({ d, x })
+      }
+    }
+    const ramp = options[Math.floor(rand() * options.length)]
+    if (ramp) ramps.push(ramp)
+    const before = ramp && ramp.d - start >= 65
+    const after = ramp && end - ramp.d >= 220
+    const first = after && (!before || rand() < 0.5)
+    const low = first ? ramp.d + 155 : start
+    const high = ramp && !first ? ramp.d - 65 : end - 65
+    const lanes = [...laneCenters]
+    const count = 1 + Math.floor(rand() * 4)
+    for (let j = 0; j < count; j++) {
+      const k = j + Math.floor(rand() * (lanes.length - j))
+      ;[lanes[j], lanes[k]] = [lanes[k], lanes[j]]
+    }
+    breakers.push({ d: low + rand() * (high - low), lanes: lanes.slice(0, count) })
+  }
+}
 export const V = T.Vector3
 export function frame(d) {
-  d += 1865
   const t = wrap(d, length) / length,
     p = curve.getPointAt(t)
   const f = curve
@@ -47,6 +107,7 @@ export function frame(d) {
         .add(new V(0, h, 0)),
   }
 }
+configure('verde')
 export function surface(pos, indices, colors, uvs) {
   const geo = new T.BufferGeometry()
   for (const [name, data, n] of [
@@ -104,12 +165,12 @@ export function road(id, m) {
         [4.29, 0x47463e],
         [4.31, 0xd1be94],
         [4.87, 0xaa9c79],
-      ].map(([x, c]) => [f.point(x), c, x * 0.2]),
+      ].map(([x, c]) => [f.point(x * 3), c, x * 0.6]),
     )
     if (last) {
-      line(last, f, -4.04, -3.92)
-      line(last, f, 3.92, 4.04)
-      if ((j - 1) % 6 < 3) line(last, f, -0.078, 0.078)
+      line(last, f, -12.06, -11.9)
+      line(last, f, 11.9, 12.06)
+      if ((j - 1) % 6 < 3) for (const x of [-8, -4, 0, 4, 8]) line(last, f, x - 0.078, x + 0.078)
     }
     last = f
   }

@@ -2,12 +2,15 @@ import { tireTrails } from './tires.js'
 import * as T from 'three'
 import { lake } from './water.js'
 import { effects, pollen } from './effects.js'
-import { Drive, Chase } from './drive.js'
+import { Chase } from './drive.js'
 import { supercar } from './car.js'
 import { World } from './terrain.js'
 import { materials } from './materials.js'
 import { sky } from './sky.js'
-import { controls } from './ui.js'
+import { configure, finish } from './road.js'
+import { Race, colors } from './race.js'
+import { course } from './course.js'
+import { controls, clock } from './ui.js'
 
 function start() {
   const renderer = new T.WebGLRenderer({ powerPreference: 'high-performance' })
@@ -15,11 +18,95 @@ function start() {
   renderer.shadowMap.type = T.PCFSoftShadowMap
   const canvas = renderer.domElement
   document.body.append(canvas)
+  const el = (id) => document.getElementById(id)
+  const randomize = () => (el('seed').value = String(Math.floor(Math.random() * 1e9)))
+  const initial = randomize()
+  configure(initial)
+  const race = new Race(5)
   const scene = new T.Scene(),
-    driver = new Drive(),
     chase = new Chase(),
     car = supercar()
-  const ui = controls(canvas, chase, driver)
+  const ui = controls(canvas, chase, race)
+  ui.setActive(false)
+  const opponents = colors.map((color) => supercar(color))
+  scene.add(...opponents)
+  const tags = opponents.map(() => {
+    const tag = document.createElement('span')
+    tag.className = 'rival'
+    el('hud').append(tag)
+    return tag
+  })
+  function showNames() {
+    const occupied = []
+    opponents.forEach((model, i) => {
+      const tag = tags[i]
+      tag.hidden = true
+      if (!model.visible) return
+      const distance = model.position.distanceTo(car.position)
+      if (distance > 65) return
+      const point = model.position.clone()
+      point.y += 1.95
+      point.project(chase.camera)
+      if (point.z < 0 || point.z > 1) return
+      const x = ((point.x + 1) * innerWidth) / 2,
+        y = ((1 - point.y) * innerHeight) / 2
+      if (occupied.some((p) => Math.abs(p.x - x) < 65 && Math.abs(p.y - y) < 25)) return
+      occupied.push({ x, y })
+      tag.hidden = false
+      tag.textContent = race.cars[i + 1].name
+      tag.style.transform = 'translate(-50%,-100%) translate(' + x + 'px,' + y + 'px)'
+    })
+  }
+  let mode = 'menu',
+    updateCourse
+  chase.orbit = -0.48
+  chase.tilt = 0.1
+  el('bots').oninput = () => {
+    el('number').value = el('bots').value
+    Object.assign(race, new Race(Number(el('bots').value), el('difficulty').value))
+    redraw = true
+  }
+  el('random').onclick = randomize
+  el('settings').onclick = el('new').onclick = () => location.reload()
+  el('setup').onsubmit = (e) => {
+    e.preventDefault()
+    const value = el('seed').value.trim() || randomize()
+    if (value !== initial) {
+      configure(value)
+      world.clear()
+    }
+    updateCourse = course(scene)
+    el('setup').hidden = true
+    el('track').textContent = el('summary').textContent =
+      'Seed ' + value + ' · ' + (finish / 1000).toFixed(2) + ' km · ' + el('difficulty').value
+    begin()
+  }
+  el('replay').onclick = begin
+  function begin() {
+    Object.assign(race, new Race(Number(el('bots').value), el('difficulty').value))
+    mode = 'race'
+    el('results').hidden = true
+    chase.orbit = chase.tilt = chase.pull = 0
+    chase.yaw = null
+    ui.setActive(true)
+    then = 0
+    redraw = true
+  }
+  function results() {
+    const order = race.standings
+    el('winner').textContent = order[0].name === 'You' ? 'You win!' : order[0].name + ' wins!'
+    el('standings').replaceChildren(
+      ...order.map((c, i) => {
+        const row = document.createElement('div')
+        row.textContent = i + 1 + '.  ' + c.name
+        const time = document.createElement('span')
+        time.textContent = c.result == null ? Math.ceil(finish - c.d) + ' m left' : clock(c.result)
+        row.append(time)
+        if (c === race.player) row.style.background = 'var(--gold)'
+        return row
+      }),
+    )
+  }
   chase.camera.layers.enable(1)
   const mats = materials(),
     lights = sky(scene),
@@ -51,11 +138,40 @@ function start() {
   renderer.setAnimationLoop((now) => {
     const elapsed = then ? (now - then) * 0.001 : 0.016
     then = now
-    if (ui.paused && !redraw) return
-    const dt = ui.paused ? 0 : Math.max(0.001, Math.min(elapsed, 0.1))
+    if (mode === 'results') {
+      if (race.cars.some((c) => c.result == null)) {
+        // Advance the remaining field off camera so results use real crossings.
+        for (let i = 0; i < 240; i++) race.step(1 / 120, ui.keys)
+        results()
+      }
+      return
+    }
+    if ((mode === 'menu' || ui.paused) && !redraw) return
+    // The stationary grid only needs a new WebGL frame if the view changes.
+    if (
+      mode === 'race' &&
+      !ui.paused &&
+      race.time < 0 &&
+      !redraw &&
+      !chase.lookMoved &&
+      !chase.orbit &&
+      !chase.tilt
+    ) {
+      race.time = Math.min(0, race.time + elapsed)
+      ui.update(race.player)
+      return
+    }
+    const driver = race.player
+    const dt = mode === 'menu' || ui.paused ? 0 : Math.max(0.001, Math.min(elapsed, 0.1))
     for (let remaining = dt; remaining > 0; remaining -= 1 / 120)
-      driver.step(Math.min(remaining, 1 / 120), ui.keys)
+      race.step(Math.min(remaining, 1 / 120), ui.keys)
     const f = driver.pose(car)
+    opponents.forEach((model, i) => {
+      const rival = race.cars[i + 1]
+      model.visible = !!rival && Math.abs(driver.d - rival.d) < 420 && rival.d < finish + 160
+      if (model.visible) rival.pose(model)
+    })
+    updateCourse?.(driver.d)
     tires.update(dt, car, driver, canvas.height)
     chase.update(dt, driver, car, f)
     mats.cutaway.value =
@@ -67,7 +183,14 @@ function start() {
     const returning = !chase.freeLook && (Math.abs(chase.orbit) > 0.015 || Math.abs(chase.tilt) > 0.015)
     post.draw(scene, chase.camera, driver.speed, dt, chase.lookMoved || returning || redraw)
     chase.lookMoved = false
+    if (mode === 'race') showNames()
     ui.update(driver)
+    if (driver.result != null) {
+      ui.setActive(false)
+      mode = 'results'
+      el('results').hidden = false
+      results()
+    }
     if (redraw) {
       document.getElementById('loading').hidden = true
       redraw = false

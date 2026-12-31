@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { V, frame, size, surface } from './road.js'
+import { V, extra, seed, frame, size, surface } from './road.js'
 import { random, land } from './terrain.js'
 const { sin, cos, PI } = Math
 // Small indexed meshes are combined by material before instancing.
@@ -136,12 +136,13 @@ function vegetationModels() {
 }
 export function plant(id, m, detail) {
   models ??= vegetationModels()
-  const rng = random(2014 + id * 365 + (detail ? 193 : 0)),
+  const rng = random(seed + id * 365 + (detail ? 193 : 0)),
     group = new T.Group()
   const batches = models.map(() => []),
     o = new T.Object3D()
   const samples = Array.from({ length: 49 }, (_, i) => frame((id + i / 48) * size))
   const location = (t, x) => {
+    x += Math.sign(x)*extra
     const index = t * 48,
       j = Math.floor(index),
       f = samples[j],

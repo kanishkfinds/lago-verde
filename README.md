@@ -2,7 +2,13 @@
 
 **[Play Lago Verde in your browser](https://kanishkfinds.github.io/lago-verde/)**
 
-Drive a white supercar around a 24.37 km lakeside circuit. Follow the shoreline through sweeping bends and wooded hills, then keep going into the next lap.
+Race a white supercar against 2–8 AI drivers on a 6 km lakeside route. Enter a track seed to repeat the curves, hills, roadside vegetation ramps and slowdown zones, or choose Random for another course. Your starting position is behind the AI field. All cars collide, including AI drivers racing each other.
+
+Choose Easy, Medium, Hard or Impossible. Medium is the default. Every driver uses the same controls and vehicle physics, including acceleration, steering, braking, boost recharge, jumps, collisions and slowdown penalties. Difficulty changes how often opponents react, how far ahead they plan and when they brake, pass or use boost. Impossible drivers aim for the inside of corners when traffic permits. The winner is decided by finish time.
+
+Red stripes cover one to four lanes and cut speed by 44% on contact. Yellow ramps give a burst of up to 18 m/s (65 km/h) when you jump off the lip. Both features appear more frequently near the finish and affect all cars.
+
+Hold Shift while accelerating for up to four seconds of boost, then release Shift to recharge. Cross the checkered line to see the standings. The remaining cars finish in accelerated simulation. Choose Race again for the same seed and grid or New track to change the setup.
 
 ![Rear chase view on a right-hand bend beside the lake](Lago-Verde-preview.png)
 
@@ -13,6 +19,7 @@ Use a desktop browser with WebGL 2 and hardware acceleration. Hold **W** to acce
 | Input | Action |
 | --- | --- |
 | W or ↑ | Accelerate |
+| Shift + W or ↑ | Boost while accelerating |
 | S or ↓ | Brake, then release and press again at a stop to reverse |
 | R | Reset on the road at your current progress |
 | A / D or ← / → | Steer |
@@ -37,7 +44,7 @@ Download [the standalone game](https://raw.githubusercontent.com/kanishkfinds/la
 Use Node.js 22.8 or newer. Run `npm ci` after cloning the repository.
 
 - `npm run dev` starts the local Vite server.
-- `npm test` checks manual steering, braking, two simulated laps, scenery streaming, road seams, camera movement and the HUD.
+- `npm test` checks manual steering, braking, two simulated laps, scenery streaming, road seams, camera movement the HUD, seeded routes, full AI races, car collisions, boost and ramps.
 - `npm run build` generates the standalone file and the identical GitHub Pages entry point in `docs/index.html`.
 
 GitHub Pages serves the `docs` folder on the `main` branch. Rebuild before committing changes to the game.

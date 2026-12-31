@@ -141,7 +141,7 @@ export function tireTrails(scene) {
         point.y += 0.024
         const last = previous[i]
         if (!wasSkidding || last.distanceToSquared(point) > 64) last.copy(point)
-        const dusty = Math.abs(state.lateral + side * 0.95) > 4
+        const dusty = Math.abs(state.lateral + side * 0.95) > 12
         for (let j = 0; j < count; j++) {
           const idx = emitted++ % capacity,
             fraction = (j + rng()) / count

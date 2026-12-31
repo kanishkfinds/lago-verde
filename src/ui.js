@@ -1,7 +1,6 @@
-import { TOP_SPEED } from './drive.js'
-import { length } from './road.js'
+import { finish } from './road.js'
 const el = (id) => document.getElementById(id)
-export function controls(canvas, chase, driver) {
+export function controls(canvas, chase, race) {
   const keys = new Set(),
     overlay = el('overlay')
   const bindings = [
@@ -14,8 +13,11 @@ export function controls(canvas, chase, driver) {
     'ArrowLeft',
     'ArrowRight',
     'Space',
+    'ShiftLeft',
+    'ShiftRight',
   ]
   let paused = false
+  let active = true
   let lockPending = false
   let hintUntil = 0
   function release() {
@@ -30,6 +32,7 @@ export function controls(canvas, chase, driver) {
     guide.style.opacity = '1'
   }
   function pause(value) {
+    if (!active) return
     paused = value
     keys.clear()
     release()
@@ -41,14 +44,14 @@ export function controls(canvas, chase, driver) {
   el('pause').onclick = () => pause(true)
   el('resume').onclick = () => pause(false)
   window.addEventListener('keydown', (e) => {
-    if (e.altKey || e.ctrlKey || e.metaKey) return
+    if (!active || e.altKey || e.ctrlKey || e.metaKey) return
     if (e.code === 'Escape' && !e.repeat) {
       if (chase.freeLook || document.pointerLockElement === canvas) release()
       else pause(!paused)
       return
     }
     if (!paused && e.code === 'KeyR' && !e.repeat) {
-      driver.recover()
+      race.recover()
       chase.yaw = null
       chase.orbit = chase.tilt = 0
     }
@@ -64,7 +67,7 @@ export function controls(canvas, chase, driver) {
   // Browser pointer lock hides the cursor and delivers relative motion even
   // past screen edges. Mouse buttons need not stay down while looking around.
   canvas.addEventListener('click', (e) => {
-    if (paused || e.button !== 0 || lockPending) return
+    if (!active || paused || e.button !== 0 || lockPending) return
     if (document.pointerLockElement === canvas) return release()
     if (!canvas.requestPointerLock) return lockFailed()
     lockPending = true
@@ -97,15 +100,30 @@ export function controls(canvas, chase, driver) {
     guide = el('guide')
   return {
     keys,
+    setActive(value) {
+      active = value
+      paused = false
+      release()
+      keys.clear()
+      overlay.hidden = true
+      el('hud').hidden = !active
+    },
     get paused() {
       return paused
     },
     update(state) {
       const kmh = Math.round(Math.abs(state.speed) * 3.6)
       speed.textContent = (state.speed < 0 ? 'R ' : '') + kmh
-      dist.textContent = (state.odometer / 1000).toFixed(2)
-      lap.textContent = String(1 + Math.max(0, Math.floor(state.d / length))).padStart(2, '0')
-      bar.style.width = Math.max(5, (100 * Math.abs(state.speed)) / TOP_SPEED) + '%'
+      dist.textContent = (Math.max(0, finish - state.d) / 1000).toFixed(2)
+      lap.textContent = race.standings.indexOf(state) + 1 + '/' + race.cars.length
+      const effect = el('effect')
+      effect.textContent = state.rampBoost ? 'RAMP BOOST' : state.slow ? 'SLOWED' : ''
+      effect.style.color = state.rampBoost ? 'var(--gold)' : '#ff7363'
+      bar.style.width = state.boost * 100 + '%'
+      bar.style.background = state.boosting ? '#74faff' : ''
+      el('progress').style.width = Math.max(0, (state.d / finish) * 100) + '%'
+      el('clock').textContent = clock(Math.max(0, race.time))
+      el('count').textContent = race.time < 0 ? Math.ceil(-race.time) : race.time < 0.85 ? 'GO!' : ''
       if (hintUntil) {
         if (performance.now() < hintUntil) return
         hintUntil = 0
@@ -117,4 +135,15 @@ export function controls(canvas, chase, driver) {
       } else if (state.odometer > 2 || chase.freeLook) guide.style.opacity = '0'
     },
   }
+}
+
+export function clock(seconds) {
+  const ms = Math.floor(seconds * 1000)
+  return (
+    Math.floor(ms / 60000) +
+    ':' +
+    String(Math.floor(ms / 1000) % 60).padStart(2, '0') +
+    '.' +
+    String(ms % 1000).padStart(3, '0')
+  )
 }

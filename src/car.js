@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { V, surface } from './road.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-export function supercar() {
+export function supercar(color = 0xfffbee) {
   const car = new T.Group(),
     body = new T.Group(),
     wheels = []
@@ -9,7 +9,7 @@ export function supercar() {
   const enamel = (color, roughness = 0.6, metalness = 0.07) =>
     new T.MeshStandardMaterial({ color, roughness, metalness, side: T.DoubleSide })
   const flat = (color) => new T.MeshBasicMaterial({ color, side: T.DoubleSide })
-  const white = enamel(0xfffbee, 0.38),
+  const white = enamel(color, 0.38),
     pearl = enamel(0xdadfdb),
     black = enamel(0x1b2026),
     rubber = enamel(0x1b1a20, 0.92),
@@ -520,5 +520,6 @@ export function supercar() {
   ao.rotation.x = -Math.PI / 2
   ao.position.y = 0.022
   car.add(ao)
+  car.userData.ao = ao
   return car
 }

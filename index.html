@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Lago Verde • Endless Drive</title>
+    <title>Lago Verde • Lakeside Race</title>
     <style>
       :root {
         --ink: #142322;
@@ -271,10 +271,209 @@
           width: 85px;
         }
       }
+
+      .panel {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        background: #14232266;
+      }
+      #setup {
+        justify-items: start;
+        padding-left: 6vw;
+        background: linear-gradient(90deg, #14232266, transparent 70%);
+      }
+      #setup article {
+        width: min(340px, 88vw);
+      }
+      article button,
+      input {
+        padding: 11px;
+        border: 2px solid var(--ink);
+        border-radius: 5px;
+        font-weight: bold;
+        color: var(--ink);
+        background: white;
+      }
+      article button {
+        box-shadow: 2px 3px var(--ink);
+      }
+      article button:hover {
+        background: var(--gold);
+      }
+      input {
+        width: 100%;
+        min-width: 0;
+        font-size: 16px;
+      }
+      input[type='range'] {
+        padding: 0;
+        accent-color: var(--ink);
+      }
+      .action {
+        width: 100%;
+        background: var(--gold);
+        font-size: 18px;
+        font-style: italic;
+        text-transform: uppercase;
+        margin-top: 12px;
+      }
+      .action:hover {
+        background: #a3da67;
+      }
+      #setup div {
+        gap: 10px;
+      }
+      #setup label {
+        font-weight: 800;
+        font-size: 14px;
+      }
+      output {
+        font-weight: 900;
+        font-size: 22px;
+      }
+      #setup h1 {
+        font-size: 42px;
+        letter-spacing: -2px;
+        text-transform: uppercase;
+      }
+      #setup p {
+        font-size: 13px;
+        line-height: 1.7;
+        margin: 18px 0 4px;
+      }
+      #count {
+        position: absolute;
+        top: 25%;
+        width: 100%;
+        text-align: center;
+        font: italic 1000 88px Arial;
+        color: var(--gold);
+        -webkit-text-stroke: 3px var(--ink);
+        text-shadow: 4px 6px var(--ink);
+      }
+      .rival {
+        position: absolute;
+        top: 0;
+        left: 0;
+        background: #142322d9;
+        border-radius: 4px;
+        padding: 3px 8px;
+        font: bold italic 12px Arial;
+      }
+      #progress {
+        position: absolute;
+        top: 0;
+        height: 5px;
+        background: var(--gold);
+        box-shadow: 0 1px var(--ink);
+      }
+      #clock {
+        position: absolute;
+        top: var(--space);
+        left: 50%;
+        transform: translateX(-50%);
+        background: var(--ink);
+        color: var(--paper);
+        padding: 7px 14px;
+        border-radius: 5px;
+        font: bold italic 19px monospace;
+      }
+      #dial small {
+        margin-top: 10px;
+        margin-bottom: 0;
+      }
+      #results div {
+        font-variant-numeric: tabular-nums;
+        font-weight: bold;
+      }
+      #results button,
+      #settings {
+        width: 100%;
+        margin-top: 12px;
+      }
+      #standings {
+        display: block;
+      }
+      #guide {
+        bottom: 4%;
+      }
+      @media (max-width: 850px) {
+        #guide {
+          bottom: 112px;
+        }
+        #setup {
+          justify-items: center;
+          padding: 0;
+        }
+        #clock {
+          top: 74px;
+        }
+      }
+      #difficulty {
+        color: var(--ink);
+        font: bold 15px Arial;
+        padding: 8px 12px;
+        border: 2px solid var(--ink);
+        border-radius: 5px;
+        background: white;
+        cursor: pointer;
+      }
+      #effect {
+        position: absolute;
+        bottom: 24%;
+        width: 100%;
+        text-align: center;
+        font: italic 1000 23px Arial;
+        text-shadow: 2px 2px 1px var(--ink);
+        letter-spacing: 1px;
+      }
     </style>
   </head>
   <body>
-    <div id="hud">
+    <form class="panel" id="setup">
+      <article>
+        <small>LAKESIDE RACE &nbsp; / &nbsp; 6 KM</small>
+        <h1>Lago Verde</h1>
+        <label for="seed">Track seed</label>
+        <div>
+          <input id="seed" maxlength="32" autocomplete="off" required /><button type="button" id="random">
+            Random
+          </button>
+        </div>
+        <div><label for="bots">AI opponents</label><output id="number" for="bots">5</output></div>
+        <input id="bots" type="range" min="2" max="8" value="5" />
+        <div>
+          <label for="difficulty">Difficulty</label>
+          <select id="difficulty">
+            <option>Easy</option>
+            <option selected>Medium</option>
+            <option>Hard</option>
+            <option>Impossible</option>
+          </select>
+        </div>
+        <p>
+          <b>WASD</b> or arrows to drive · <b>Shift</b> to boost<br /><b>Space</b> to drift · <b>R</b> to
+          reset · <b>Esc</b> to pause
+        </p>
+        <button id="start" class="action">Start race →</button>
+      </article>
+    </form>
+    <section class="panel" id="results" hidden>
+      <article>
+        <small id="summary"></small>
+        <h1 id="winner"></h1>
+        <section id="standings"></section>
+        <button id="replay" class="action">Race again</button>
+        <button id="new">New track</button>
+      </article>
+    </section>
+    <div id="hud" hidden>
+      <div id="progress"></div>
+      <div id="clock"></div>
+      <div id="count"></div>
+      <div id="effect"></div>
       <header>
         <div id="brand">
           <svg
@@ -294,11 +493,11 @@
       </header>
       <footer>
         <div id="trip">
-          <div><small>DISTANCE</small><span id="distance">0.00</span> <em>KM</em></div>
-          <div><small>LAP</small><span id="lap">01</span></div>
+          <div><small>TO FINISH</small><span id="distance">0.00</span> <em>KM</em></div>
+          <div><small>POSITION</small><span id="lap">01</span></div>
         </div>
         <div id="dial">
-          <span id="speed">0</span> <em>KM/H</em>
+          <span id="speed">0</span> <em>KM/H</em> <small>SHIFT · BOOST</small>
           <div id="revs"><div id="bar"></div></div>
         </div>
       </footer>
@@ -309,18 +508,21 @@
     </div>
     <div id="overlay" hidden>
       <article role="dialog" aria-modal="true" aria-labelledby="paused">
-        <small>LAGO VERDE &nbsp; / &nbsp; 24.37 KM</small>
-        <h1 id="paused">Drive paused</h1>
+        <small id="track"></small>
+        <h1 id="paused">Race paused</h1>
         <div>Accelerate <kbd>W &nbsp; / &nbsp; ↑</kbd></div>
         <div>Brake · press again to reverse <kbd>S &nbsp; / &nbsp; ↓</kbd></div>
         <div>Steer <kbd>A D &nbsp; / &nbsp; ← →</kbd></div>
+        <div>Boost while accelerating <kbd>Shift</kbd></div>
+        <div>Yellow ramps <b>Boost at takeoff</b></div>
+        <div>Red stripes <b>Slow down</b></div>
         <div>Handbrake <kbd>Space</kbd></div>
         <div>Drift while steering <kbd>W + Space + A/D</kbd></div>
         <div>Reset on road <kbd>R</kbd></div>
         <div>Toggle free look <kbd>Left-click</kbd></div>
         <div>Release mouse <kbd>Esc</kbd></div>
         <div>Pause or resume <kbd>Esc</kbd></div>
-        <button id="resume">Resume drive</button>
+        <button id="resume">Resume race</button><button id="settings">Race setup</button>
       </article>
     </div>
     <div id="loading">Lago Verde &nbsp; / &nbsp; Loading the lakeside…</div>

@@ -1,10 +1,16 @@
 import * as T from 'three'
-import { frame, V } from './road.js'
+import { edge, extra, frame, V } from './road.js'
 const { clamp, damp } = T.MathUtils
 export const angle = (x) => Math.atan2(Math.sin(x), Math.cos(x))
 // The engine balances drag at 237 km/h. Use the same limit for the HUD and shutter.
 export const TOP_SPEED = 237 / 3.6
+export const BOOST_SPEED = 85
 export class Drive {
+  height = 0
+  rampPitch = 0
+  rampBoost = 0
+  slow = 0
+  boost = 1
   d = 0
   odometer = 0
   speed = 0
@@ -50,14 +56,22 @@ export class Drive {
     this.drift = damp(this.drift, loss, initiate ? 10 : counter ? 9 : sustain ? 3 : 3.6, dt)
     if (this.drift < 0.001 || this.speed <= 2) this.drift = 0
     const slideDrag = Math.abs(Math.sin(this.slip)) * (4 + speed * 0.24)
-    const drag = 0.7 + 0.00135 * speed ** 2 + Math.max(0, Math.abs(this.lateral) - 3.15) * 3.6 + slideDrag
-    const throttle = gas ? 8.4 - speed * 0.028 : this.reversing ? -4.7 : 0
+    const drag =
+      0.7 + 0.00135 * speed ** 2 + Math.max(0, Math.abs(this.lateral) - extra - 3.15) * 3.6 + slideDrag
+    const held = keys.has('ShiftLeft') || keys.has('ShiftRight')
+    this.boosting = held && gas && !this.brake && this.speed >= 0 && this.boost > 0
+    this.boost = clamp(this.boost + dt * (this.boosting ? -0.25 : held && gas ? 0 : 0.09), 0, 1)
+    const throttle = gas ? (this.boosting ? 19 : 8.4) - speed * 0.028 : this.reversing ? -4.7 : 0
     const poweredSlide = hand && gas && this.drift > 0 && !brakeKey && this.speed > 0
     if (this.brake || !throttle) {
       const braking = hand ? 14 - (poweredSlide ? 12 : 5) * this.drift : this.brake ? 10.8 : 0
       this.speed = Math.sign(this.speed) * Math.max(0, speed - dt * (drag + braking))
     } else {
-      this.speed = clamp(this.speed + dt * (throttle - Math.sign(throttle) * drag), -7, TOP_SPEED)
+      this.speed = clamp(
+        this.speed + dt * (throttle - Math.sign(throttle) * drag),
+        -7,
+        Math.max(this.boosting ? BOOST_SPEED : TOP_SPEED, speed - dt * (this.rampBoost ? 0 : 5)),
+      )
     }
     this.steer = damp(this.steer, input, input === 0 ? 16 : this.steer * input < 0 ? 13 : 7.8, dt)
     if (Math.abs(this.steer) < 0.0001) this.steer = 0
@@ -101,7 +115,7 @@ export class Drive {
       const x = position.sub(road.p).dot(road.right)
       const relative = this.yaw - road.yaw
       const footprint = 1.08 * Math.abs(Math.cos(relative)) + 2.35 * Math.abs(Math.sin(relative))
-      this.lateral = clamp(x, -4.86 + footprint, 4.86 - footprint)
+      this.lateral = clamp(x, -edge + footprint, edge - footprint)
       this.contact = this.lateral !== x
       let actual = travel
       if (this.contact) {
@@ -126,7 +140,9 @@ export class Drive {
   pose(car) {
     const f = frame(this.d)
     car.position.copy(f.point(this.lateral))
-    const grade = Math.asin(f.f.y),
+    car.position.y += this.height
+    car.userData.ao.visible = this.height < 0.08
+    const grade = Math.asin(f.f.y) + this.rampPitch,
       relative = this.yaw - f.yaw
     car.rotation.set(grade * Math.cos(relative), this.yaw, grade * Math.sin(relative), 'YXZ')
     const { body, wheels } = car.userData
@@ -166,7 +182,7 @@ export class Chase {
     const a = this.yaw + this.orbit
     // Lift the orbit where it crosses the uphill verge, keeping the same target.
     const side = state.lateral + Math.sin(a - f.yaw) * (7.1 + this.pull)
-    const lift = T.MathUtils.smoothstep(side, 4.6, 10.5) * 0.5
+    const lift = T.MathUtils.smoothstep(side - extra, 4.6, 10.5) * 0.5
     const elevation = Math.max(this.tilt, lift - 0.155)
     const dist = (7.1 + this.pull) * Math.cos(elevation)
     const back = new V(Math.sin(a), 0, Math.cos(a)),
