@@ -134,7 +134,7 @@ export function effects(renderer) {
         .multiply(camera.projectionMatrixInverse)
       prev.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
       const amount = orbit || dt <= 0 ? 0 : motionBlur(speed)
-      uniforms.blurMix.value = amount
+      uniforms.blurMix.value = amount * 0.2
       uniforms.shutter.value = (0.014 + 0.062 * amount) / Math.max(0.004, dt)
       const point = sunDirection.clone().add(camera.position).project(camera)
       uniforms.lightUV.value.set(0.5 + 0.5 * point.x, 0.5 + 0.5 * point.y)
