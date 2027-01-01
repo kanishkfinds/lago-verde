@@ -29,7 +29,7 @@ export function graphicsMenus(menus, apply) {
   } catch {
     // Private and file-based sessions may deny access.
   }
-  select(Object.hasOwn(presets, saved) ? saved : 'Ultra')
+  select(Object.hasOwn(presets, saved) ? saved : 'Medium')
 }
 
 export function renderScale(preset, ratio, width, height, limit) {

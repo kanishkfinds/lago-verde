@@ -40,7 +40,7 @@ test('graphics menus share one setting and tolerate unavailable storage', (t) =>
     return menus
   }
   const [main, pause] = init()
-  assert.equal(main.value, 'Ultra')
+  assert.equal(main.value, 'Medium')
   assert.deepEqual(main.options, ['Low', 'Medium', 'High', 'Ultra'])
   assert.deepEqual(main.options, pause.options)
   main.value = 'Low'
@@ -58,11 +58,11 @@ test('graphics menus share one setting and tolerate unavailable storage', (t) =>
     },
   })
   const [a, b] = init()
-  assert.equal(a.value, 'Ultra')
-  b.value = 'Medium'
-  b.onchange()
   assert.equal(a.value, 'Medium')
-  assert.equal(applied, presets.Medium)
+  b.value = 'Ultra'
+  b.onchange()
+  assert.equal(a.value, 'Ultra')
+  assert.equal(applied, presets.Ultra)
 })
 
 test('presets raise quality progressively while respecting device limits', () => {

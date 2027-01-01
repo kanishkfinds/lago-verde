@@ -74,9 +74,9 @@ The game uses Three.js, custom vehicle geometry, a Catmull–Rom path, instanced
 | Graphics | Render scale | Pixel ratio limit | Antialiasing | Shadows | Reflections |
 | --- | --- | --- | --- | --- | --- |
 | Low | 60% | 1 | Off | 512 px | 256 × 144 |
-| Medium | 75% | 1.5 | Off | 1024 px | 512 × 288 |
+| Medium (default) | 75% | 1.5 | Off | 1024 px | 512 × 288 |
 | High | 90% | 2 | 2× | 1536 px | 768 × 432 |
-| Ultra (default) | 100% | Native | 4× | 2048 px | 1024 × 576 |
+| Ultra | 100% | Native | 4× | 2048 px | 1024 × 576 |
 
 Resolution and multisampling are subject to WebGL hardware limits. Slower devices can experience lower frame rates. WebGL driver and browser performance depend on the host.
 
