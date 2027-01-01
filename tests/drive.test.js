@@ -246,15 +246,15 @@ test('click to lock, hands-free 360° orbit, unlock, pause and resume', () => {
   assert.equal(elements.lap.textContent, '1/3')
 })
 
-test('scenery blur increases continuously to a 75% mix at maximum speed', () => {
+test('scenery blur increases continuously to a 3% mix at maximum speed and stays capped during boost', () => {
   assert.equal(motionBlur(0), 0)
   for (let i = 1; i <= 237; i++) assert(motionBlur(i / 3.6) > motionBlur((i - 1) / 3.6))
   const car = new Drive()
   car.speed = TOP_SPEED - 0.0001
   drive(car, 0.05, 'KeyW')
   assert.equal(car.speed, TOP_SPEED)
-  assert.equal(motionBlur(car.speed), 0.75)
-  assert.equal(motionBlur(100), 0.75)
+  assert.equal(motionBlur(car.speed), 0.03)
+  assert.equal(motionBlur(100), 0.03)
 })
 
 test('powered slides break rear grip in either direction, add drag and respond to countersteer', () => {
