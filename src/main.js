@@ -4,7 +4,7 @@ import { RaceAudio } from './audio.js'
 import { tireTrails } from './tires.js'
 import * as T from 'three'
 import { lake } from './water.js'
-import { effects, pollen } from './effects.js'
+import { effects } from './effects.js'
 import { Chase } from './drive.js'
 import { supercar } from './car.js'
 import { World } from './terrain.js'
@@ -150,29 +150,7 @@ function start() {
     lights = sky(scene),
     world = new World(scene, mats)
   const water = lake(),
-    post = effects(renderer),
-    time = pollen(scene)
-  const blur = el('motionBlur')
-  const blurKey = 'lago-verde.motionBlur'
-  try {
-    blur.value = localStorage.getItem(blurKey) ?? blur.defaultValue
-  } catch {
-    // Storage may be blocked in private browsing.
-  }
-  function applyBlur() {
-    post.blurStrength = blur.valueAsNumber / 100
-    el('blurValue').value = blur.value + '%'
-    blur.setAttribute('aria-valuetext', blur.value + '%')
-  }
-  applyBlur()
-  blur.oninput = () => {
-    applyBlur()
-    try {
-      localStorage.setItem(blurKey, blur.value)
-    } catch {
-      // Keep the current session's setting even without storage.
-    }
-  }
+    post = effects(renderer)
   scene.add(car, water)
   const tires = tireTrails(scene)
   let graphics
@@ -249,7 +227,7 @@ function start() {
       5.7 * T.MathUtils.smoothstep(Math.abs(Math.sin(chase.orbit + driver.yaw - f.yaw)), 0.19, 0.7)
     world.update(driver.d, chase.camera)
     water.position.set(car.position.x, 0, car.position.z)
-    water.material.uniforms.time.value = time.value += dt
+    water.material.uniforms.time.value += dt
     lights.update(car.position, f.f)
     const returning = !chase.freeLook && (Math.abs(chase.orbit) > 0.015 || Math.abs(chase.tilt) > 0.015)
     post.draw(scene, chase.camera, driver.speed, dt, chase.lookMoved || returning || redraw || chase.pan > 0)

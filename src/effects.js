@@ -1,62 +1,11 @@
 import * as T from 'three'
 import { sunDirection } from './sky.js'
-import { random } from './terrain.js'
 import { TOP_SPEED } from './drive.js'
 
 // Amount of the moving image blended into the sharp scenery, independent of FPS.
-export function motionBlur(speed, strength = 0.25) {
+export function motionBlur(speed) {
   const ratio = T.MathUtils.clamp(Math.abs(speed) / TOP_SPEED, 0, 1)
-  return strength * ratio * (0.52 + 0.48 * ratio)
-}
-
-export function windStrength(speed) {
-  return T.MathUtils.smoothstep(speed, TOP_SPEED * 0.18, TOP_SPEED)
-}
-
-// Draw tapered air trails and flecks in one pass along the sides of the chase view.
-function airflow(pixel) {
-  const geometry = new T.InstancedBufferGeometry().copy(new T.PlaneGeometry(2, 2))
-  const rng = random(173)
-  const seeds = new Float32Array(168 * 4)
-  for (let i = 0; i < seeds.length; i++) seeds[i] = rng()
-  geometry.setAttribute('seed', new T.InstancedBufferAttribute(seeds, 4))
-  geometry.instanceCount = seeds.length / 4
-  const mesh = new T.Mesh(geometry, new T.ShaderMaterial({
-    transparent: true,
-    depthTest: false,
-    depthWrite: false,
-    uniforms: { pixel, travel: { value: 0 }, strength: { value: 0 } },
-    vertexShader: `
-      attribute vec4 seed;
-      uniform vec2 pixel;
-      uniform float travel, strength;
-      varying vec2 local;
-      varying vec4 tint;
-      void main(){
-        local=position.xy;
-        float phase=fract(seed.x+travel*(.72+.56*seed.y));
-        float trail=step(.59,seed.w);
-        float side=seed.z<.5?-1.:1.;
-        vec2 ray=vec2(side,(fract(seed.z*2.)-.5)*2.3);
-        vec2 center=vec2(.5,.55)+ray*(.20+.36*phase*phase);
-        vec2 dir=normalize(ray/pixel);
-        float width=mix(1.5+seed.y*1.9,1.55,trail)*max(1.,.0014/pixel.y);
-        float reach=mix(width*1.65,(.022+.052*seed.y)*strength/pixel.x,trail);
-        vec2 offset=dir*local.x*reach+vec2(-dir.y,dir.x)*local.y*width;
-        gl_Position=vec4((center+offset*pixel)*2.-1.,0.,1.);
-        float fade=smoothstep(0.,.42,phase)*(1.-smoothstep(.82,1.,phase));
-        tint=vec4(mix(vec3(1.,.91,.62),vec3(.83,.95,1.),trail),
-                  fade*strength*mix(.95,.72,trail));
-      }`,
-    fragmentShader: `
-      varying vec2 local;
-      varying vec4 tint;
-      void main(){
-        gl_FragColor=vec4(tint.rgb,tint.a*(1.-smoothstep(.05,1.,dot(local,local))));
-      }`,
-  }))
-  mesh.frustumCulled = false
-  return mesh
+  return 0.45 * ratio * (0.52 + 0.48 * ratio)
 }
 
 // Composite in scene-linear colour with a single output transfer at the end.
@@ -165,11 +114,8 @@ export function effects(renderer) {
       }),
     ),
   )
-  const wind = airflow(uniforms.pixel)
-  screen.add(wind)
   const prev = new T.Matrix4()
   return {
-    blurStrength: 0.25,
     resize(w, h, samples) {
       const supported = Math.min(samples, renderer.capabilities.maxSamples)
       if (target.samples !== supported) {
@@ -187,11 +133,7 @@ export function effects(renderer) {
         .multiply(camera.matrixWorld)
         .multiply(camera.projectionMatrixInverse)
       prev.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
-      const amount = orbit || dt <= 0 ? 0 : motionBlur(speed, this.blurStrength)
-      const air = wind.material.uniforms
-      air.strength.value = orbit || dt <= 0 ? 0 : windStrength(speed)
-      wind.visible = air.strength.value > 0
-      if (wind.visible) air.travel.value += dt * speed / 32
+      const amount = orbit || dt <= 0 ? 0 : motionBlur(speed)
       uniforms.blurMix.value = amount
       uniforms.shutter.value = (0.006 + 0.05 * amount) / Math.max(0.004, dt)
       const point = sunDirection.clone().add(camera.position).project(camera)
@@ -204,36 +146,4 @@ export function effects(renderer) {
       renderer.render(screen, ortho)
     },
   }
-}
-export function pollen(scene) {
-  const rng = random(975),
-    v = new Float32Array(3 * 380)
-  for (let i = 0; i < v.length; i++) v[i] = rng()
-  const geo = new T.BufferGeometry()
-  geo.setAttribute('position', new T.BufferAttribute(v, 3))
-  const clock = { value: 0 }
-  const sprites = new T.Points(
-    geo,
-    new T.ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      uniforms: { time: clock },
-      vertexShader: `
-      uniform float time;
-      varying float alpha;
-      void main(){
-        vec3 span=vec3(44.,9.,44.);
-        vec3 p=position*span+vec3(.67*time,.32*sin(time+position.x*30.),time*.17);
-        p=mod(p-cameraPosition,span)-span*.5;
-        alpha=.56*(1.-smoothstep(8.,21.,length(p)));
-        vec4 q=viewMatrix*vec4(cameraPosition+p,1.);
-        gl_Position=projectionMatrix*q;gl_PointSize=clamp(14./-q.z,1.,3.);
-      }`,
-      fragmentShader:
-        'varying float alpha; void main(){if(length(gl_PointCoord-.5)>.47) discard; gl_FragColor=vec4(1.,.93,.55,alpha);}',
-    }),
-  )
-  sprites.frustumCulled = false
-  scene.add(sprites)
-  return clock
 }
