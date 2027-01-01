@@ -1,5 +1,5 @@
 import { Race } from '../src/race.js'
-import { motionBlur } from '../src/effects.js'
+import { motionBlur, windStrength } from '../src/effects.js'
 import { tireTrails } from '../src/tires.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -246,15 +246,15 @@ test('click to lock, hands-free 360° orbit, unlock, pause and resume', () => {
   assert.equal(elements.lap.textContent, '1/3')
 })
 
-test('scenery blur increases continuously to a 3% mix at maximum speed and stays capped during boost', () => {
+test('scenery blur increases continuously to a 6% mix at maximum speed and stays capped during boost', () => {
   assert.equal(motionBlur(0), 0)
   for (let i = 1; i <= 237; i++) assert(motionBlur(i / 3.6) > motionBlur((i - 1) / 3.6))
   const car = new Drive()
   car.speed = TOP_SPEED - 0.0001
   drive(car, 0.05, 'KeyW')
   assert.equal(car.speed, TOP_SPEED)
-  assert.equal(motionBlur(car.speed), 0.03)
-  assert.equal(motionBlur(100), 0.03)
+  assert.equal(motionBlur(car.speed), 0.06)
+  assert.equal(motionBlur(100), 0.06)
 })
 
 test('powered slides break rear grip in either direction, add drag and respond to countersteer', () => {
@@ -322,4 +322,13 @@ test('both back tires emit smoke, grit and bounded fading tracks, including acro
   state.tireLoad = 0
   for (let i = 0; i < 100; i++) trails.update(0.05, car, state, 720)
   assert.equal(spray.drawRange.count + tracks.drawRange.count, 0)
+})
+
+test('airflow builds at racing speed and peaks during boost', () => {
+  assert.equal(windStrength(-5), 0)
+  assert.equal(windStrength(20), 0)
+  assert(windStrength(40) > 0)
+  assert(windStrength(TOP_SPEED) > windStrength(40))
+  assert(windStrength(TOP_SPEED) < 1)
+  assert.equal(windStrength(85), 1)
 })
