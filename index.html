@@ -577,6 +577,10 @@
       #mute[aria-pressed='true'] {
         background: var(--gold);
       }
+      #blurValue {
+        font-weight: bold;
+        font-variant-numeric: tabular-nums;
+      }
       #overlay input[type='range'] {
         width: 51%;
         padding: 0;
@@ -1006,12 +1010,16 @@
       </div>
     </div>
     <div id="overlay" hidden>
-      <article role="dialog" aria-modal="true" aria-labelledby="paused">
+      <article id="pausePanel" role="dialog" aria-modal="true" aria-labelledby="paused">
         <small id="track"></small>
         <h1 id="paused">Race paused</h1>
         <div>
           <label for="pausedGraphics">Graphics</label>
           <select id="pausedGraphics"></select>
+        </div>
+        <div>
+          <label for="motionBlur">Motion blur <output id="blurValue" for="motionBlur">25%</output></label>
+          <input type="range" id="motionBlur" min="0" max="100" value="25" />
         </div>
         <div>
           <label for="pausedSong">Soundtrack</label

@@ -47,8 +47,10 @@ export function controls(canvas, chase, race, audio) {
     release()
     overlay.hidden = !paused
     el('hud').hidden = paused
-    if (paused) el('resume').focus()
-    else el('resume').blur()
+    if (paused) {
+      el('pausePanel').scrollTop = 0
+      el('resume').focus({ preventScroll: true })
+    } else el('resume').blur()
   }
   el('pause').onclick = () => pause(true)
   el('resume').onclick = () => pause(false)

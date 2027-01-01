@@ -1,23 +1,23 @@
 import * as T from 'three'
 import { sunDirection } from './sky.js'
 import { random } from './terrain.js'
-import { TOP_SPEED, BOOST_SPEED } from './drive.js'
+import { TOP_SPEED } from './drive.js'
 
 // Amount of the moving image blended into the sharp scenery, independent of FPS.
-export function motionBlur(speed) {
+export function motionBlur(speed, strength = 0.25) {
   const ratio = T.MathUtils.clamp(Math.abs(speed) / TOP_SPEED, 0, 1)
-  return 0.06 * ratio * (0.52 + 0.48 * ratio)
+  return strength * ratio * (0.52 + 0.48 * ratio)
 }
 
 export function windStrength(speed) {
-  return T.MathUtils.smoothstep(speed, TOP_SPEED * 0.35, BOOST_SPEED)
+  return T.MathUtils.smoothstep(speed, TOP_SPEED * 0.18, TOP_SPEED)
 }
 
 // Draw tapered air trails and flecks in one pass along the sides of the chase view.
 function airflow(pixel) {
   const geometry = new T.InstancedBufferGeometry().copy(new T.PlaneGeometry(2, 2))
   const rng = random(173)
-  const seeds = new Float32Array(96 * 4)
+  const seeds = new Float32Array(168 * 4)
   for (let i = 0; i < seeds.length; i++) seeds[i] = rng()
   geometry.setAttribute('seed', new T.InstancedBufferAttribute(seeds, 4))
   geometry.instanceCount = seeds.length / 4
@@ -35,18 +35,18 @@ function airflow(pixel) {
       void main(){
         local=position.xy;
         float phase=fract(seed.x+travel*(.72+.56*seed.y));
-        float trail=step(.68,seed.w);
+        float trail=step(.59,seed.w);
         float side=seed.z<.5?-1.:1.;
         vec2 ray=vec2(side,(fract(seed.z*2.)-.5)*2.3);
-        vec2 center=vec2(.5,.55)+ray*(.27+.30*phase*phase);
+        vec2 center=vec2(.5,.55)+ray*(.20+.36*phase*phase);
         vec2 dir=normalize(ray/pixel);
-        float width=mix(1.+seed.y*1.4,.95,trail)*max(1.,.001/pixel.y);
-        float reach=mix(width*1.4,(.017+.045*seed.y)*strength/pixel.x,trail);
+        float width=mix(1.5+seed.y*1.9,1.55,trail)*max(1.,.0014/pixel.y);
+        float reach=mix(width*1.65,(.022+.052*seed.y)*strength/pixel.x,trail);
         vec2 offset=dir*local.x*reach+vec2(-dir.y,dir.x)*local.y*width;
         gl_Position=vec4((center+offset*pixel)*2.-1.,0.,1.);
         float fade=smoothstep(0.,.42,phase)*(1.-smoothstep(.82,1.,phase));
         tint=vec4(mix(vec3(1.,.91,.62),vec3(.83,.95,1.),trail),
-                  fade*strength*mix(.8,.4,trail));
+                  fade*strength*mix(.95,.72,trail));
       }`,
     fragmentShader: `
       varying vec2 local;
@@ -97,13 +97,15 @@ void main(){
     vec2 v=(prev.xy/max(.001,prev.w)*.5+.5-uv)*shutter;
     // Limit long trails on nearby scenery while retaining the bend's direction.
     float extent=length(v/pixel);
-    v*=min(1.,3./max(extent,.00001));
+    float limit=3.+.055*blurMix/pixel.y;
+    v*=min(1.,limit/max(extent,.00001));
     float motion=smoothstep(.5,3.,extent);
     if(motion>0.){
-      const int count=4;
+      int count=int(clamp(4.+min(extent,limit)*.35,4.,16.));
       vec3 streak=vec3(0.);
       float samples=0.;
-      for(int i=0;i<count;i++){
+      for(int i=0;i<16;i++){
+        if(i>=count) break;
         float t=(float(i)+.5+(g-.5)*.73)/float(count);
         vec2 sampleUV=uv+v*t;
         // Do not pull the tail lamps and bumper into the road below them.
@@ -167,6 +169,7 @@ export function effects(renderer) {
   screen.add(wind)
   const prev = new T.Matrix4()
   return {
+    blurStrength: 0.25,
     resize(w, h, samples) {
       const supported = Math.min(samples, renderer.capabilities.maxSamples)
       if (target.samples !== supported) {
@@ -184,13 +187,13 @@ export function effects(renderer) {
         .multiply(camera.matrixWorld)
         .multiply(camera.projectionMatrixInverse)
       prev.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
-      const amount = orbit || dt <= 0 ? 0 : motionBlur(speed)
+      const amount = orbit || dt <= 0 ? 0 : motionBlur(speed, this.blurStrength)
       const air = wind.material.uniforms
       air.strength.value = orbit || dt <= 0 ? 0 : windStrength(speed)
       wind.visible = air.strength.value > 0
       if (wind.visible) air.travel.value += dt * speed / 32
       uniforms.blurMix.value = amount
-      uniforms.shutter.value = 0.006 / Math.max(0.004, dt)
+      uniforms.shutter.value = (0.006 + 0.05 * amount) / Math.max(0.004, dt)
       const point = sunDirection.clone().add(camera.position).project(camera)
       uniforms.lightUV.value.set(0.5 + 0.5 * point.x, 0.5 + 0.5 * point.y)
       uniforms.sunlit.value =

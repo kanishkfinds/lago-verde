@@ -152,6 +152,27 @@ function start() {
   const water = lake(),
     post = effects(renderer),
     time = pollen(scene)
+  const blur = el('motionBlur')
+  const blurKey = 'lago-verde.motionBlur'
+  try {
+    blur.value = localStorage.getItem(blurKey) ?? blur.defaultValue
+  } catch {
+    // Storage may be blocked in private browsing.
+  }
+  function applyBlur() {
+    post.blurStrength = blur.valueAsNumber / 100
+    el('blurValue').value = blur.value + '%'
+    blur.setAttribute('aria-valuetext', blur.value + '%')
+  }
+  applyBlur()
+  blur.oninput = () => {
+    applyBlur()
+    try {
+      localStorage.setItem(blurKey, blur.value)
+    } catch {
+      // Keep the current session's setting even without storage.
+    }
+  }
   scene.add(car, water)
   const tires = tireTrails(scene)
   let graphics
